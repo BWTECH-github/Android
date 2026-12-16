@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Image of an oco space without own image: brand color as background with the spaces icon -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/owncloud_blue" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/ic_spaces_placeholder_text_color" />
+</layer-list>

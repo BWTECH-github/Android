@@ -60,7 +60,7 @@ class OcoSpacesListAdapter(
             spacesListItemName.text = space.name
             spacesListItemName.contentDescription = context.getString(R.string.content_description_space_name, space.name)
             spacesListItemSubtitle.text = space.description.orEmpty()
-            spacesListItemSubtitle.visibility = if (space.description.isNullOrBlank()) View.GONE else View.VISIBLE
+            spacesListItemSubtitle.visibility = if (space.description.isNullOrBlank()) View.INVISIBLE else View.VISIBLE
             spacesListItemSubtitle.contentDescription = context.getString(R.string.content_description_space_subtitle, space.description.orEmpty())
 
             if (space.hasImage) {
@@ -68,12 +68,12 @@ class OcoSpacesListAdapter(
                     ThumbnailsRequester.getImageUriForOcoSpace(space),
                     ThumbnailsRequester.getCoilImageLoader()
                 ) {
-                    placeholder(R.drawable.ic_spaces_placeholder)
-                    error(R.drawable.ic_spaces_placeholder)
+                    placeholder(R.drawable.oco_space_image_placeholder)
+                    error(R.drawable.oco_space_image_placeholder)
                 }
             } else {
                 spacesListItemImage.dispose()
-                spacesListItemImage.setImageResource(R.drawable.ic_spaces_placeholder)
+                spacesListItemImage.setImageResource(R.drawable.oco_space_image_placeholder)
             }
         }
     }
