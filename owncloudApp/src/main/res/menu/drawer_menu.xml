@@ -19,15 +19,22 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
+      app sections (uploads, more to come). Its own group, so the navigation view draws
+      a divider between it and the settings group below
+    -->
+    <group android:id="@+id/drawer_menu_sections">
+        <item
+            android:orderInCategory="2"
+            android:id="@+id/nav_uploads"
+            android:icon="@drawable/ic_uploads"
+            android:title="@string/bottom_nav_uploads" />
+    </group>
+
+    <!--
       standard menu
       all items in this group MUST have orderInCategory="0" set
     -->
     <group android:id="@+id/drawer_menu_settings_etc">
-        <item
-            android:orderInCategory="3"
-            android:id="@+id/nav_uploads"
-            android:icon="@drawable/ic_uploads"
-            android:title="@string/bottom_nav_uploads" />
         <item
             android:orderInCategory="3"
             android:id="@+id/nav_settings"
