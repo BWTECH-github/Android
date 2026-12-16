@@ -84,7 +84,7 @@ public class UploadListActivity extends FileActivity {
         setupDrawer();
 
         // setup navigation bottom bar
-        setupNavigationBottomBar(R.id.nav_uploads);
+        setupNavigationBottomBar(Menu.NONE);
 
         // Add fragment with a transaction for setting a tag
         if (savedInstanceState == null) {

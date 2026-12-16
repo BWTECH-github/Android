@@ -49,6 +49,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
@@ -205,6 +206,13 @@ class FileDisplayActivity : FileActivity(),
         Timber.v("onCreate() start")
 
         super.onCreate(savedInstanceState) // this calls onAccountChanged() when ownCloud Account is valid
+
+        // Back gestures (Android 16+, predictive back) no longer call onBackPressed(), only the dispatcher callbacks
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                handleBackNavigation()
+            }
+        })
 
         checkPasscodeEnforced(this)
 
@@ -593,7 +601,7 @@ class FileDisplayActivity : FileActivity(),
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             android.R.id.home -> {
-                onBackPressed()
+                onBackPressedDispatcher.onBackPressed()
             }
         }
 
@@ -738,7 +746,7 @@ class FileDisplayActivity : FileActivity(),
         fileOperationsViewModel.performOperation(copyOperation)
     }
 
-    override fun onBackPressed() {
+    private fun handleBackNavigation() {
         val isFabOpen = mainFileListFragment?.isFabExpanded() ?: false
 
         /*
@@ -747,13 +755,10 @@ class FileDisplayActivity : FileActivity(),
          *    2. close FAB if open (only if drawer isn't open)
          *    3. navigate up (only if drawer and FAB aren't open)
          */
-        if (isDrawerOpen() && isFabOpen) {
-            // close drawer first
-            super.onBackPressed()
-        } else if (isDrawerOpen() && !isFabOpen) {
-            // close drawer
-            super.onBackPressed()
-        } else if (!isDrawerOpen() && isFabOpen) {
+        if (isDrawerOpen()) {
+            // close drawer first. Not super.onBackPressed(): it would call this callback again through the dispatcher
+            closeDrawer()
+        } else if (isFabOpen) {
             // close fab
             mainFileListFragment?.collapseFab()
             mainFileListFragment?.setFabMainContentDescription()
@@ -1858,6 +1863,7 @@ class FileDisplayActivity : FileActivity(),
         FileListOption.SHARED_BY_LINK -> R.id.nav_shared_by_link_files
         FileListOption.AV_OFFLINE -> R.id.nav_available_offline_files
         FileListOption.FAVORITE -> R.id.nav_favorite_files
+        FileListOption.SPACES_LIST -> R.id.nav_spaces
         else -> R.id.nav_all_files
     }
 

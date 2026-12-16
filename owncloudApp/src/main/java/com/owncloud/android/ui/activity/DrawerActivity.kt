@@ -182,13 +182,17 @@ abstract class DrawerActivity : ToolbarActivity() {
         }
         if (account != null) {
             capabilitiesViewModel.capabilities.observe(this) { event: Event<UIResult<OCCapability>> ->
-                setSpacesVisibilityDrawer(event.peekContent())
+                setSpacesVisibility(event.peekContent())
             }
         }
         navigationView.setNavigationItemSelectedListener { menuItem: MenuItem ->
             getDrawerLayout()?.closeDrawers()
             when (menuItem.itemId) {
-                R.id.nav_spaces -> navigateToOption(FileListOption.SPACES_LIST)
+                R.id.nav_uploads -> if (this !is UploadListActivity) {
+                    val uploadListIntent = Intent(applicationContext, UploadListActivity::class.java)
+                    uploadListIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    startActivity(uploadListIntent)
+                }
                 R.id.nav_settings -> {
                     val settingsIntent = Intent(applicationContext, SettingsActivity::class.java)
                     startActivity(settingsIntent)
@@ -211,39 +215,39 @@ abstract class DrawerActivity : ToolbarActivity() {
      * Initializes the bottom navigation bar, its content and highlights the menu item with the given id.
      * This method needs to be called after the content view has been set.
      *
-     * @param menuItemId the menu item to be checked/highlighted
+     * @param menuItemId the menu item to be checked/highlighted. If it is not part of the bottom bar
+     * (for example [Menu.NONE] in the uploads view, which is reached through the drawer), no item is highlighted.
      */
     open fun setupNavigationBottomBar(menuItemId: Int) {
         // Allow or disallow touches with other visible windows
         getBottomNavigationView()?.filterTouchesWhenObscured = PreferenceUtils.shouldDisallowTouchesWithOtherVisibleWindows(this)
-        setCheckedItemAtBottomBar(menuItemId)
+        if (getBottomNavigationView()?.menu?.findItem(menuItemId) == null) {
+            // Not checkable items can not be highlighted, so no bottom bar destination looks active
+            getBottomNavigationView()?.menu?.setGroupCheckable(Menu.NONE, false, true)
+        } else {
+            setCheckedItemAtBottomBar(menuItemId)
+        }
         getBottomNavigationView()?.setOnNavigationItemSelectedListener { menuItem: MenuItem ->
-            bottomBarNavigationTo(menuItem.itemId, getBottomNavigationView()?.selectedItemId == menuItem.itemId)
+            bottomBarNavigationTo(menuItem.itemId)
             true
         }
     }
 
     /**
-     * Spaces are not part of the bottom navigation bar. If they are enabled for the account,
-     * they are reachable through an entry in the drawer menu (above settings).
+     * Spaces sit in the middle of the bottom navigation bar, but only if they are enabled for the account.
      */
-    private fun setSpacesVisibilityDrawer(uiResult: UIResult<OCCapability>) {
+    private fun setSpacesVisibility(uiResult: UIResult<OCCapability>) {
         if (uiResult is UIResult.Success) {
             val spacesAllowed = AccountUtils.isSpacesFeatureAllowedForAccount(baseContext, account, uiResult.data)
-            getNavView()?.menu?.findItem(R.id.nav_spaces)?.isVisible = spacesAllowed
+            getBottomNavigationView()?.menu?.findItem(R.id.nav_spaces)?.isVisible = spacesAllowed
         }
     }
 
-    private fun bottomBarNavigationTo(menuItemId: Int, isCurrentOptionActive: Boolean) {
+    private fun bottomBarNavigationTo(menuItemId: Int) {
         when (menuItemId) {
             R.id.nav_all_files -> navigateToOption(FileListOption.ALL_FILES)
             R.id.nav_favorite_files -> navigateToOption(FileListOption.FAVORITE)
-            R.id.nav_uploads -> if (!isCurrentOptionActive) {
-                val uploadListIntent = Intent(applicationContext, UploadListActivity::class.java)
-                uploadListIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                startActivity(uploadListIntent)
-            }
-
+            R.id.nav_spaces -> navigateToOption(FileListOption.SPACES_LIST)
             R.id.nav_available_offline_files -> navigateToOption(FileListOption.AV_OFFLINE)
             R.id.nav_shared_by_link_files -> navigateToOption(FileListOption.SHARED_BY_LINK)
         }

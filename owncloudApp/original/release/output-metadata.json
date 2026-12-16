@@ -11,9 +11,9 @@
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 50000000,
-      "versionName": "5.0.0",
-      "outputFile": "ownCloud.online_5.0.0-original-release.apk"
+      "versionCode": 50000005,
+      "versionName": "5.0.0.5-beta",
+      "outputFile": "ownCloud.online_5.0.0.5-beta-original-release.apk"
     }
   ],
   "elementType": "File",
@@ -22,14 +22,14 @@
       "minApi": 28,
       "maxApi": 30,
       "baselineProfiles": [
-        "baselineProfiles/1/ownCloud.online_5.0.0-original-release.dm"
+        "baselineProfiles/1/ownCloud.online_5.0.0.5-beta-original-release.dm"
       ]
     },
     {
       "minApi": 31,
       "maxApi": 2147483647,
       "baselineProfiles": [
-        "baselineProfiles/0/ownCloud.online_5.0.0-original-release.dm"
+        "baselineProfiles/0/ownCloud.online_5.0.0.5-beta-original-release.dm"
       ]
     }
   ],
