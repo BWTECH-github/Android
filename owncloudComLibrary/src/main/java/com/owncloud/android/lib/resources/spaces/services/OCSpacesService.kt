@@ -29,12 +29,17 @@ import com.owncloud.android.lib.resources.spaces.DisableRemoteSpaceOperation
 import com.owncloud.android.lib.resources.spaces.EditRemoteSpaceImageOperation
 import com.owncloud.android.lib.resources.spaces.EditRemoteSpaceOperation
 import com.owncloud.android.lib.resources.spaces.EnableRemoteSpaceOperation
+import com.owncloud.android.lib.resources.spaces.GetRemoteOcoSpacesOperation
 import com.owncloud.android.lib.resources.spaces.GetRemoteSpacePermissionsOperation
 import com.owncloud.android.lib.resources.spaces.GetRemoteSpacesOperation
+import com.owncloud.android.lib.resources.spaces.responses.OcoSpacesResponse
 import com.owncloud.android.lib.resources.spaces.responses.SpacePermissionsResponse
 import com.owncloud.android.lib.resources.spaces.responses.SpaceResponse
 
 class OCSpacesService(override val client: OwnCloudClient) : SpacesService {
+    override fun getOcoSpaces(): RemoteOperationResult<OcoSpacesResponse> =
+        GetRemoteOcoSpacesOperation().execute(client)
+
     override fun getSpaces(): RemoteOperationResult<List<SpaceResponse>> =
         GetRemoteSpacesOperation().execute(client)
 

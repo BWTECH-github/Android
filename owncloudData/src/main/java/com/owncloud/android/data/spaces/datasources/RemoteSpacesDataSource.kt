@@ -21,9 +21,11 @@
 package com.owncloud.android.data.spaces.datasources
 
 import com.owncloud.android.domain.spaces.model.OCSpace
+import com.owncloud.android.domain.spaces.model.OcoSpace
 import com.owncloud.android.domain.spaces.model.SpaceMembers
 
 interface RemoteSpacesDataSource {
+    fun getOcoSpaces(accountName: String): List<OcoSpace>
     fun refreshSpacesForAccount(accountName: String, userId: String, userGroups: List<String>): List<OCSpace>
     fun createSpace(accountName: String, spaceName: String, spaceSubtitle: String, spaceQuota: Long): OCSpace
     fun getSpaceMembers(accountName: String, spaceId: String): SpaceMembers

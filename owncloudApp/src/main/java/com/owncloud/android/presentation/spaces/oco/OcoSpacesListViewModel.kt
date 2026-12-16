@@ -1,0 +1,130 @@
+/**
+ * @copyright Copyright (c) 2026, BW-Tech GmbH
+ * @license AGPL-3.0-only
+ */
+package com.owncloud.android.presentation.spaces.oco
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.owncloud.android.domain.UseCaseResult
+import com.owncloud.android.domain.files.model.OCFile
+import com.owncloud.android.domain.files.model.OCFile.Companion.ROOT_PATH
+import com.owncloud.android.domain.files.usecases.GetFileByRemotePathUseCase
+import com.owncloud.android.domain.spaces.model.OcoSpace
+import com.owncloud.android.domain.spaces.usecases.GetOcoSpacesAsyncUseCase
+import com.owncloud.android.domain.spaces.usecases.GetPersonalSpaceForAccountUseCase
+import com.owncloud.android.domain.utils.Event
+import com.owncloud.android.presentation.common.UIResult
+import com.owncloud.android.providers.CoroutinesDispatcherProvider
+import com.owncloud.android.usecases.synchronization.SynchronizeFolderUseCase
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import timber.log.Timber
+
+/**
+ * Lists the spaces of the oco_spaces server plugin (ownCloud 10) and resolves the folder of a space to open it.
+ */
+class OcoSpacesListViewModel(
+    private val getOcoSpacesAsyncUseCase: GetOcoSpacesAsyncUseCase,
+    private val getPersonalSpaceForAccountUseCase: GetPersonalSpaceForAccountUseCase,
+    private val getFileByRemotePathUseCase: GetFileByRemotePathUseCase,
+    private val synchronizeFolderUseCase: SynchronizeFolderUseCase,
+    private val coroutinesDispatcherProvider: CoroutinesDispatcherProvider,
+    private val accountName: String,
+) : ViewModel() {
+
+    private val _spacesList = MutableStateFlow(OcoSpacesListUiState())
+    val spacesList: StateFlow<OcoSpacesListUiState> = _spacesList
+
+    private val _openSpaceFlow = MutableSharedFlow<Event<UIResult<OCFile>>>()
+    val openSpaceFlow: SharedFlow<Event<UIResult<OCFile>>> = _openSpaceFlow
+
+    init {
+        refreshSpacesFromServer()
+    }
+
+    fun refreshSpacesFromServer() {
+        viewModelScope.launch(coroutinesDispatcherProvider.io) {
+            _spacesList.update { it.copy(refreshing = true) }
+            when (val result = getOcoSpacesAsyncUseCase(GetOcoSpacesAsyncUseCase.Params(accountName))) {
+                is UseCaseResult.Success -> _spacesList.update {
+                    // Pinned spaces first, then alphabetically
+                    val sortedSpaces = result.data.sortedWith(compareBy<OcoSpace> { space -> !space.isPinned }.thenBy { space -> space.name.lowercase() })
+                    it.copy(spaces = sortedSpaces, refreshing = false, error = null)
+                }
+                is UseCaseResult.Error -> _spacesList.update { it.copy(refreshing = false, error = result.throwable) }
+            }
+        }
+    }
+
+    fun updateSearchFilter(newSearchFilter: String) {
+        _spacesList.update { it.copy(searchFilter = newSearchFilter) }
+    }
+
+    /**
+     * The space is a regular folder in the user's home. If it was never browsed it is not in the database yet,
+     * so its parent folders are refreshed first to get it (same approach as when opening a file by its remote id).
+     */
+    fun openSpace(ocoSpace: OcoSpace) {
+        viewModelScope.launch(coroutinesDispatcherProvider.io) {
+            _openSpaceFlow.emit(Event(UIResult.Loading()))
+            val spaceId = getPersonalSpaceForAccountUseCase(GetPersonalSpaceForAccountUseCase.Params(accountName))?.root?.id
+            val remotePath = ocoSpace.folderRemotePath
+
+            var spaceFolder = getFolder(remotePath, spaceId)
+            if (spaceFolder == null) {
+                getParentPaths(remotePath).forEach { parentPath ->
+                    val syncResult = synchronizeFolderUseCase(
+                        SynchronizeFolderUseCase.Params(
+                            remotePath = parentPath,
+                            accountName = accountName,
+                            spaceId = spaceId,
+                            syncMode = SynchronizeFolderUseCase.SyncFolderMode.REFRESH_FOLDER,
+                        )
+                    )
+                    if (syncResult is UseCaseResult.Error) {
+                        Timber.e(syncResult.throwable, "Could not refresh $parentPath to open space ${ocoSpace.name}")
+                        _openSpaceFlow.emit(Event(UIResult.Error(syncResult.throwable)))
+                        return@launch
+                    }
+                }
+                spaceFolder = getFolder(remotePath, spaceId)
+            }
+
+            if (spaceFolder != null) {
+                _openSpaceFlow.emit(Event(UIResult.Success(spaceFolder)))
+            } else {
+                Timber.e("Folder $remotePath of space ${ocoSpace.name} not found")
+                _openSpaceFlow.emit(Event(UIResult.Error()))
+            }
+        }
+    }
+
+    private fun getFolder(remotePath: String, spaceId: String?): OCFile? =
+        getFileByRemotePathUseCase(GetFileByRemotePathUseCase.Params(owner = accountName, remotePath = remotePath, spaceId = spaceId))
+            .getDataOrNull()
+
+    /** "/Spaces/Test/" -> ["/", "/Spaces/"] */
+    private fun getParentPaths(folderRemotePath: String): List<String> {
+        val segments = folderRemotePath.trim('/').split('/').filter { it.isNotEmpty() }
+        return (0 until segments.size).map { depth ->
+            if (depth == 0) ROOT_PATH else ROOT_PATH + segments.take(depth).joinToString("/") + "/"
+        }
+    }
+
+    data class OcoSpacesListUiState(
+        val spaces: List<OcoSpace> = emptyList(),
+        val refreshing: Boolean = false,
+        val error: Throwable? = null,
+        val searchFilter: String = "",
+    ) {
+        val filteredSpaces: List<OcoSpace>
+            get() = if (searchFilter.isBlank()) spaces else spaces.filter { space ->
+                space.name.contains(searchFilter, ignoreCase = true) || space.description?.contains(searchFilter, ignoreCase = true) == true
+            }
+    }
+}

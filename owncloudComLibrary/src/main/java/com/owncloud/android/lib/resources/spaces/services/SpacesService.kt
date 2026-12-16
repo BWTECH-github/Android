@@ -24,10 +24,12 @@ package com.owncloud.android.lib.resources.spaces.services
 
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.resources.Service
+import com.owncloud.android.lib.resources.spaces.responses.OcoSpacesResponse
 import com.owncloud.android.lib.resources.spaces.responses.SpacePermissionsResponse
 import com.owncloud.android.lib.resources.spaces.responses.SpaceResponse
 
 interface SpacesService : Service {
+    fun getOcoSpaces(): RemoteOperationResult<OcoSpacesResponse>
     fun getSpaces(): RemoteOperationResult<List<SpaceResponse>>
     fun createSpace(spaceName: String, spaceSubtitle: String, spaceQuota: Long): RemoteOperationResult<SpaceResponse>
     fun getSpacePermissions(spaceId: String): RemoteOperationResult<SpacePermissionsResponse>

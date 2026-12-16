@@ -67,6 +67,8 @@ data class OCCapability(
 
     fun isSpacesAllowed(): Boolean = spaces?.enabled == true
 
+    fun isOcoSpacesAllowed(): Boolean = isSpacesAllowed() && spaces?.shareJail == null
+
     fun isSpacesProjectsAllowed(): Boolean = spaces?.projects == true
 
     data class AppProviders(

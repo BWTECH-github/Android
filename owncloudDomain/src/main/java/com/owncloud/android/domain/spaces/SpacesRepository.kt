@@ -23,10 +23,12 @@
 package com.owncloud.android.domain.spaces
 
 import com.owncloud.android.domain.spaces.model.OCSpace
+import com.owncloud.android.domain.spaces.model.OcoSpace
 import com.owncloud.android.domain.spaces.model.SpaceMembers
 import kotlinx.coroutines.flow.Flow
 
 interface SpacesRepository {
+    fun getOcoSpaces(accountName: String): List<OcoSpace>
     fun refreshSpacesForAccount(accountName: String, userId: String, userGroups: List<String>)
     fun getSpacesFromEveryAccountAsStream(): Flow<List<OCSpace>>
     fun getSpacesByDriveTypeWithSpecialsForAccountAsFlow(accountName: String, filterDriveTypes: Set<String>): Flow<List<OCSpace>>

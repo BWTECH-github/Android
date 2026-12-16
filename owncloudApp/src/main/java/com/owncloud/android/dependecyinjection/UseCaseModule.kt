@@ -111,6 +111,7 @@ import com.owncloud.android.domain.spaces.usecases.GetPersonalSpaceForAccountUse
 import com.owncloud.android.domain.spaces.usecases.GetPersonalSpacesWithSpecialsForAccountAsStreamUseCase
 import com.owncloud.android.domain.spaces.usecases.GetProjectSpacesWithSpecialsForAccountAsStreamUseCase
 import com.owncloud.android.domain.spaces.usecases.GetSpaceByIdForAccountUseCase
+import com.owncloud.android.domain.spaces.usecases.GetOcoSpacesAsyncUseCase
 import com.owncloud.android.domain.spaces.usecases.GetSpacePermissionsAsyncUseCase
 import com.owncloud.android.domain.spaces.usecases.GetSpaceWithSpecialsByIdForAccountUseCase
 import com.owncloud.android.domain.spaces.usecases.GetSpacesFromEveryAccountUseCaseAsStream
@@ -259,6 +260,7 @@ val useCaseModule = module {
     factoryOf(::GetSpaceByIdForAccountUseCase)
     factoryOf(::GetSpaceMembersUseCase)
     factoryOf(::GetSpacePermissionsAsyncUseCase)
+    factoryOf(::GetOcoSpacesAsyncUseCase)
     factoryOf(::GetSpaceWithSpecialsByIdForAccountUseCase)
     factoryOf(::GetSpacesFromEveryAccountUseCaseAsStream)
     factoryOf(::GetWebDavUrlForSpaceUseCase)

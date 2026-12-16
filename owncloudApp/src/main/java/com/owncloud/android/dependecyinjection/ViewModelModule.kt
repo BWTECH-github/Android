@@ -55,6 +55,7 @@ import com.owncloud.android.presentation.settings.more.SettingsMoreViewModel
 import com.owncloud.android.presentation.settings.security.SettingsSecurityViewModel
 import com.owncloud.android.presentation.sharing.ShareViewModel
 import com.owncloud.android.presentation.spaces.SpacesListViewModel
+import com.owncloud.android.presentation.spaces.oco.OcoSpacesListViewModel
 import com.owncloud.android.presentation.spaces.links.SpaceLinksViewModel
 import com.owncloud.android.presentation.spaces.members.SpaceMembersViewModel
 import com.owncloud.android.presentation.transfers.TransfersViewModel
@@ -110,4 +111,5 @@ val viewModelModule = module {
             accountName,
             showPersonalSpace)
     }
+    viewModel { (accountName: String) -> OcoSpacesListViewModel(get(), get(), get(), get(), get(), accountName) }
 }

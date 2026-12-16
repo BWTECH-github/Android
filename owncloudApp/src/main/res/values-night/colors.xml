@@ -37,6 +37,10 @@
 
     <color name="dialog_list_item">#1F1F1F</color>
 
+    <!-- Space cards: slightly lighter than the dark background, with light text -->
+    <color name="spaces_card_background_color">#3A3A3A</color>
+    <color name="spaces_card_text_color">@color/dark_background_text_color</color>
+
     <!-- Multiselect backgrounds -->
     <color name="selected_item_background">#686868</color>
 

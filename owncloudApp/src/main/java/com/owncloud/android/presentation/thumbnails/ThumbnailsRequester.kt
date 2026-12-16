@@ -30,8 +30,10 @@ import com.owncloud.android.MainApp.Companion.appContext
 import com.owncloud.android.R
 import com.owncloud.android.data.ClientManager
 import com.owncloud.android.domain.files.model.OCFileWithSyncInfo
+import com.owncloud.android.domain.spaces.model.OcoSpace
 import com.owncloud.android.domain.spaces.model.SpaceSpecial
 import com.owncloud.android.lib.common.SingleSessionManager
+import com.owncloud.android.lib.resources.spaces.GetRemoteOcoSpacesOperation.Companion.OCO_SPACES_API_PATH
 import com.owncloud.android.lib.common.http.HttpConstants.ACCEPT_ENCODING_HEADER
 import com.owncloud.android.lib.common.http.HttpConstants.ACCEPT_ENCODING_IDENTITY
 import com.owncloud.android.lib.common.http.HttpConstants.AUTHORIZATION_HEADER
@@ -97,6 +99,17 @@ object ThumbnailsRequester : KoinComponent {
             spaceSpecial.eTag
         )
     }
+
+    /**
+     * Image of an oco_spaces space. imageUpdatedAt is appended so the coil cache is bypassed after the image changed.
+     */
+    fun getImageUriForOcoSpace(ocoSpace: OcoSpace): String =
+        getOwnCloudClient().baseUri.buildUpon()
+            .appendEncodedPath(OCO_SPACES_API_PATH)
+            .appendEncodedPath("spaces/${ocoSpace.id}/image")
+            .appendQueryParameter("v", (ocoSpace.imageUpdatedAt ?: 0L).toString())
+            .build()
+            .toString()
 
     fun getPreviewUriForFile(ocFile: OCFileWithSyncInfo, account: Account): String {
         var baseUrl = getOwnCloudClient().baseUri.toString() + "/remote.php/dav/files/" + account.name.split("@".toRegex())

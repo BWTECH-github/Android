@@ -28,6 +28,7 @@ import com.owncloud.android.domain.links.model.OCLink
 import com.owncloud.android.domain.links.model.OCLinkType
 import com.owncloud.android.domain.roles.model.OCRole
 import com.owncloud.android.domain.spaces.model.OCSpace
+import com.owncloud.android.domain.spaces.model.OcoSpace
 import com.owncloud.android.domain.spaces.model.SpaceDeleted
 import com.owncloud.android.domain.spaces.model.SpaceFile
 import com.owncloud.android.domain.spaces.model.SpaceMember
@@ -38,6 +39,7 @@ import com.owncloud.android.domain.spaces.model.SpaceRoot
 import com.owncloud.android.domain.spaces.model.SpaceSpecial
 import com.owncloud.android.domain.spaces.model.SpaceSpecialFolder
 import com.owncloud.android.domain.spaces.model.SpaceUser
+import com.owncloud.android.lib.resources.spaces.responses.OcoSpaceResponse
 import com.owncloud.android.lib.resources.spaces.responses.RootResponse
 import com.owncloud.android.lib.resources.spaces.responses.SpacePermissionsResponse
 import com.owncloud.android.lib.resources.spaces.responses.SpaceResponse
@@ -45,6 +47,13 @@ import com.owncloud.android.lib.resources.spaces.responses.SpaceResponse
 class OCRemoteSpacesDataSource(
     private val clientManager: ClientManager,
 ) : RemoteSpacesDataSource {
+    override fun getOcoSpaces(accountName: String): List<OcoSpace> {
+        val ocoSpacesResponse = executeRemoteOperation {
+            clientManager.getSpacesService(accountName).getOcoSpaces()
+        }
+        return ocoSpacesResponse.spaces.orEmpty().map { it.toModel(accountName) }
+    }
+
     override fun refreshSpacesForAccount(accountName: String, userId: String, userGroups: List<String>): List<OCSpace> {
         val spacesResponse = executeRemoteOperation {
             clientManager.getSpacesService(accountName).getSpaces()
@@ -100,6 +109,22 @@ class OCRemoteSpacesDataSource(
         private const val MANAGER_ROLE = "manager"
         private const val EDITOR_ROLE = "editor"
         private const val VIEWER_ROLE = "viewer"
+
+        @VisibleForTesting
+        fun OcoSpaceResponse.toModel(accountName: String): OcoSpace =
+            OcoSpace(
+                accountName = accountName,
+                id = id,
+                name = name,
+                description = description,
+                path = path,
+                hasImage = hasImage == true,
+                imageUpdatedAt = imageUpdatedAt,
+                role = role,
+                isPinned = pinnedAt != null,
+                canEdit = canEdit == true,
+                canDelete = canDelete == true,
+            )
 
         @VisibleForTesting
         fun SpaceResponse.toModel(accountName: String): OCSpace =

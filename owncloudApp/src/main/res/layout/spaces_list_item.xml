@@ -100,7 +100,7 @@
                     android:layout_weight="1"
                     android:layout_margin="@dimen/standard_half_margin"
                     android:singleLine="true"
-                    android:textColor="@color/textColor"
+                    android:textColor="@color/spaces_card_text_color"
                     android:textSize="18sp"
                     android:textStyle="bold"
                     tools:text="Name" />
@@ -127,7 +127,7 @@
                 android:layout_marginHorizontal="@dimen/standard_half_margin"
                 android:layout_marginBottom="@dimen/standard_half_margin"
                 android:singleLine="true"
-                android:textColor="@color/textColor"
+                android:textColor="@color/spaces_card_text_color"
                 android:textSize="15sp"
                 tools:text="Subtitle" />
 

@@ -83,6 +83,11 @@ class CapabilityViewModel(
         capabilities?.spaces?.hasMultiplePersonalSpaces == true
     }
 
+    fun checkOcoSpaces(): Boolean = runBlocking(CoroutinesDispatcherProvider().io) {
+        val capabilities = getStoredCapabilitiesUseCase(GetStoredCapabilitiesUseCase.Params(accountName))
+        capabilities?.isOcoSpacesAllowed() == true
+    }
+
     fun checkPasswordEnforced(selectedPermission: OCLinkType, capabilities: OCCapability?) =
         when(selectedPermission) {
             OCLinkType.CAN_VIEW -> capabilities?.filesSharingPublicPasswordEnforcedReadOnly == CapabilityBooleanType.TRUE

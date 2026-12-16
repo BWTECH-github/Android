@@ -1,0 +1,150 @@
+/**
+ * @copyright Copyright (c) 2026, BW-Tech GmbH
+ * @license AGPL-3.0-only
+ */
+package com.owncloud.android.presentation.spaces.oco
+
+import android.content.res.Configuration
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.appcompat.widget.SearchView
+import androidx.core.os.bundleOf
+import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.setFragmentResult
+import androidx.recyclerview.widget.GridLayoutManager
+import com.owncloud.android.R
+import com.owncloud.android.databinding.SpacesListFragmentBinding
+import com.owncloud.android.domain.files.model.FileListOption
+import com.owncloud.android.extensions.collectLatestLifecycleFlow
+import com.owncloud.android.extensions.showErrorInSnackbar
+import com.owncloud.android.extensions.showMessageInSnackbar
+import com.owncloud.android.extensions.toDrawableRes
+import com.owncloud.android.extensions.toSubtitleStringRes
+import com.owncloud.android.extensions.toTitleStringRes
+import com.owncloud.android.presentation.common.UIResult
+import com.owncloud.android.presentation.spaces.SpacesListFragment.Companion.BUNDLE_KEY_CLICK_SPACE
+import com.owncloud.android.presentation.spaces.SpacesListFragment.Companion.REQUEST_KEY_CLICK_SPACE
+import org.koin.androidx.viewmodel.ext.android.viewModel
+import org.koin.core.parameter.parametersOf
+
+/**
+ * List of the spaces of the oco_spaces server plugin (ownCloud 10).
+ * Clicking a space opens its folder in the file list, the same way as for oCIS spaces (REQUEST_KEY_CLICK_SPACE).
+ */
+class OcoSpacesListFragment : Fragment(), SearchView.OnQueryTextListener {
+
+    private var _binding: SpacesListFragmentBinding? = null
+    private val binding get() = _binding!!
+
+    private val ocoSpacesListViewModel: OcoSpacesListViewModel by viewModel {
+        parametersOf(requireArguments().getString(BUNDLE_ACCOUNT_NAME))
+    }
+
+    private lateinit var ocoSpacesListAdapter: OcoSpacesListAdapter
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = SpacesListFragmentBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        initViews()
+        subscribeToViewModels()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        setSpacesLayout(newConfig)
+    }
+
+    private fun initViews() {
+        setHasOptionsMenu(true)
+        setSpacesLayout(resources.configuration)
+        ocoSpacesListAdapter = OcoSpacesListAdapter(onSpaceClick = { ocoSpacesListViewModel.openSpace(it) })
+        binding.recyclerSpacesList.adapter = ocoSpacesListAdapter
+        binding.fabCreateSpace.isVisible = false
+
+        binding.swipeRefreshSpacesList.setOnRefreshListener {
+            ocoSpacesListViewModel.refreshSpacesFromServer()
+        }
+        requireActivity().findViewById<SearchView>(R.id.root_toolbar_search_view)?.queryHint = getString(R.string.actionbar_search_space)
+    }
+
+    private fun subscribeToViewModels() {
+        collectLatestLifecycleFlow(ocoSpacesListViewModel.spacesList) { uiState ->
+            val spaces = uiState.filteredSpaces
+            showOrHideEmptyView(isEmpty = spaces.isEmpty() && !uiState.refreshing)
+            ocoSpacesListAdapter.setData(spaces)
+            binding.swipeRefreshSpacesList.isRefreshing = uiState.refreshing
+            uiState.error?.let { showErrorInSnackbar(R.string.spaces_sync_failed, it) }
+        }
+
+        collectLatestLifecycleFlow(ocoSpacesListViewModel.openSpaceFlow) { event ->
+            event.getContentIfNotHandled()?.let { uiResult ->
+                binding.syncProgressBar.isVisible = uiResult is UIResult.Loading
+                binding.syncProgressBar.isIndeterminate = uiResult is UIResult.Loading
+                when (uiResult) {
+                    is UIResult.Success -> uiResult.data?.let { spaceFolder ->
+                        setFragmentResult(REQUEST_KEY_CLICK_SPACE, bundleOf(BUNDLE_KEY_CLICK_SPACE to spaceFolder))
+                    }
+                    is UIResult.Error -> uiResult.error?.let { showErrorInSnackbar(R.string.oco_space_open_failed, it) }
+                        ?: showMessageInSnackbar(getString(R.string.oco_space_open_failed))
+                    is UIResult.Loading -> {}
+                }
+            }
+        }
+    }
+
+    private fun showOrHideEmptyView(isEmpty: Boolean) {
+        binding.recyclerSpacesList.isVisible = !isEmpty
+        with(binding.emptyDataParent) {
+            root.isVisible = isEmpty
+            listEmptyDatasetIcon.setImageResource(FileListOption.SPACES_LIST.toDrawableRes())
+            listEmptyDatasetTitle.setText(FileListOption.SPACES_LIST.toTitleStringRes())
+            listEmptyDatasetSubTitle.setText(FileListOption.SPACES_LIST.toSubtitleStringRes())
+        }
+    }
+
+    private fun setSpacesLayout(config: Configuration) {
+        val layoutColumns = if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) 3 else 2
+        binding.recyclerSpacesList.layoutManager = GridLayoutManager(requireContext(), layoutColumns)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
+        super.onCreateOptionsMenu(menu, inflater)
+        (menu.findItem(R.id.action_search)?.actionView as? SearchView)?.run {
+            setOnQueryTextListener(this@OcoSpacesListFragment)
+            queryHint = resources.getString(R.string.actionbar_search_space)
+        }
+        menu.findItem(R.id.action_share_current_folder)?.itemId?.let { menu.removeItem(it) }
+    }
+
+    override fun onQueryTextSubmit(query: String?): Boolean = false
+
+    override fun onQueryTextChange(newText: String?): Boolean {
+        newText?.let { ocoSpacesListViewModel.updateSearchFilter(it) }
+        return true
+    }
+
+    fun setSearchListener(searchView: SearchView) {
+        searchView.setOnQueryTextListener(this)
+    }
+
+    companion object {
+        private const val BUNDLE_ACCOUNT_NAME = "accountName"
+
+        fun newInstance(accountName: String): OcoSpacesListFragment =
+            OcoSpacesListFragment().apply { arguments = bundleOf(BUNDLE_ACCOUNT_NAME to accountName) }
+    }
+}

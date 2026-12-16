@@ -28,6 +28,7 @@ import com.owncloud.android.data.spaces.datasources.RemoteSpacesDataSource
 import com.owncloud.android.data.user.datasources.LocalUserDataSource
 import com.owncloud.android.domain.spaces.SpacesRepository
 import com.owncloud.android.domain.spaces.model.OCSpace
+import com.owncloud.android.domain.spaces.model.OcoSpace
 import com.owncloud.android.domain.spaces.model.SpaceMembers
 import com.owncloud.android.domain.user.model.UserQuotaState
 import com.owncloud.android.domain.user.model.UserQuota
@@ -38,6 +39,9 @@ class OCSpacesRepository(
     private val remoteSpacesDataSource: RemoteSpacesDataSource,
     private val localCapabilitiesDataSource: LocalCapabilitiesDataSource,
 ) : SpacesRepository {
+    override fun getOcoSpaces(accountName: String): List<OcoSpace> =
+        remoteSpacesDataSource.getOcoSpaces(accountName)
+
     override fun refreshSpacesForAccount(accountName: String, userId: String, userGroups: List<String>) {
         remoteSpacesDataSource.refreshSpacesForAccount(accountName, userId, userGroups).also { listOfSpaces ->
             localSpacesDataSource.saveSpacesForAccount(listOfSpaces)

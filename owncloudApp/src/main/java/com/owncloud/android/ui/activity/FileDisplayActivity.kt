@@ -107,6 +107,7 @@ import com.owncloud.android.presentation.security.SecurityEnforced
 import com.owncloud.android.presentation.security.bayPassUnlockOnce
 import com.owncloud.android.presentation.shares.SharesFragment
 import com.owncloud.android.presentation.spaces.SpacesListFragment
+import com.owncloud.android.presentation.spaces.oco.OcoSpacesListFragment
 import com.owncloud.android.presentation.spaces.SpacesListFragment.Companion.BUNDLE_KEY_CLICK_SPACE
 import com.owncloud.android.presentation.spaces.SpacesListFragment.Companion.REQUEST_KEY_CLICK_SPACE
 import com.owncloud.android.presentation.spaces.SpacesListViewModel
@@ -407,12 +408,21 @@ class FileDisplayActivity : FileActivity(),
     }
 
     private fun initAndShowListOfSpaces() {
-        val listOfSpaces = SpacesListFragment.newInstance(
-            showPersonalSpace = false,
-            isPickerMode = false,
-            accountName = com.owncloud.android.presentation.authentication.AccountUtils.getCurrentOwnCloudAccount(applicationContext).name
-        ).apply {
-            setSearchListener(findViewById(R.id.root_toolbar_search_view))
+        val accountName = com.owncloud.android.presentation.authentication.AccountUtils.getCurrentOwnCloudAccount(applicationContext).name
+        val capabilityViewModel: CapabilityViewModel = getViewModel { parametersOf(accountName) }
+        // ownCloud 10 with the oco_spaces plugin has its own spaces API, oCIS uses the graph API
+        val listOfSpaces = if (capabilityViewModel.checkOcoSpaces()) {
+            OcoSpacesListFragment.newInstance(accountName = accountName).apply {
+                setSearchListener(findViewById(R.id.root_toolbar_search_view))
+            }
+        } else {
+            SpacesListFragment.newInstance(
+                showPersonalSpace = false,
+                isPickerMode = false,
+                accountName = accountName
+            ).apply {
+                setSearchListener(findViewById(R.id.root_toolbar_search_view))
+            }
         }
         this.fileListOption = FileListOption.SPACES_LIST
         val transaction = supportFragmentManager.beginTransaction()
