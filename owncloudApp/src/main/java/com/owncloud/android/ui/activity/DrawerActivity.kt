@@ -44,11 +44,9 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.ActionBarDrawerToggle
-import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.GravityCompat
-import androidx.core.view.get
 import androidx.core.view.isVisible
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.drawerlayout.widget.DrawerLayout.DrawerListener
@@ -182,9 +180,15 @@ abstract class DrawerActivity : ToolbarActivity() {
         if (!resources.getBoolean(R.bool.privacy_policy_enabled)) {
             navigationView.menu.removeItem(R.id.drawer_menu_privacy_policy)
         }
+        if (account != null) {
+            capabilitiesViewModel.capabilities.observe(this) { event: Event<UIResult<OCCapability>> ->
+                setSpacesVisibilityDrawer(event.peekContent())
+            }
+        }
         navigationView.setNavigationItemSelectedListener { menuItem: MenuItem ->
             getDrawerLayout()?.closeDrawers()
             when (menuItem.itemId) {
+                R.id.nav_spaces -> navigateToOption(FileListOption.SPACES_LIST)
                 R.id.nav_settings -> {
                     val settingsIntent = Intent(applicationContext, SettingsActivity::class.java)
                     startActivity(settingsIntent)
@@ -212,11 +216,6 @@ abstract class DrawerActivity : ToolbarActivity() {
     open fun setupNavigationBottomBar(menuItemId: Int) {
         // Allow or disallow touches with other visible windows
         getBottomNavigationView()?.filterTouchesWhenObscured = PreferenceUtils.shouldDisallowTouchesWithOtherVisibleWindows(this)
-        if (account != null) {
-            capabilitiesViewModel.capabilities.observe(this) { event: Event<UIResult<OCCapability>> ->
-                setSpacesVisibilityBottomBar(event.peekContent())
-            }
-        }
         setCheckedItemAtBottomBar(menuItemId)
         getBottomNavigationView()?.setOnNavigationItemSelectedListener { menuItem: MenuItem ->
             bottomBarNavigationTo(menuItem.itemId, getBottomNavigationView()?.selectedItemId == menuItem.itemId)
@@ -224,16 +223,14 @@ abstract class DrawerActivity : ToolbarActivity() {
         }
     }
 
-    private fun setSpacesVisibilityBottomBar(uiResult: UIResult<OCCapability>) {
+    /**
+     * Spaces are not part of the bottom navigation bar. If they are enabled for the account,
+     * they are reachable through an entry in the drawer menu (above settings).
+     */
+    private fun setSpacesVisibilityDrawer(uiResult: UIResult<OCCapability>) {
         if (uiResult is UIResult.Success) {
-            val capabilities = uiResult.data
-            if (AccountUtils.isSpacesFeatureAllowedForAccount(baseContext, account, capabilities)) {
-                getBottomNavigationView()?.menu?.get(0)?.title = getString(R.string.bottom_nav_personal)
-                getBottomNavigationView()?.menu?.get(2)?.title = getString(R.string.bottom_nav_shares)
-                getBottomNavigationView()?.menu?.get(2)?.icon = AppCompatResources.getDrawable(this, R.drawable.ic_ocis_shares)
-            } else {
-                getBottomNavigationView()?.menu?.get(0)?.title = getString(R.string.bottom_nav_files)
-            }
+            val spacesAllowed = AccountUtils.isSpacesFeatureAllowedForAccount(baseContext, account, uiResult.data)
+            getNavView()?.menu?.findItem(R.id.nav_spaces)?.isVisible = spacesAllowed
         }
     }
 

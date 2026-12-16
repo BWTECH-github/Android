@@ -41,6 +41,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.domain.user.model.UserQuota
+import com.owncloud.android.domain.user.model.UserQuotaState
 import com.owncloud.android.extensions.avoidScreenshotsIfNeeded
 import com.owncloud.android.extensions.collectLatestLifecycleFlow
 import com.owncloud.android.extensions.showErrorInSnackbar
@@ -261,9 +262,8 @@ class ManageAccountsDialogFragment : DialogFragment(), ManageAccountsAdapter.Acc
         val provisionalAccountList = mutableListOf<ManageAccountsAdapter.AccountRecyclerItem>()
         accountList.forEach { account ->
             val userQuota = userQuotasList.firstOrNull { userQuota -> userQuota.accountName == account.name }
-            if (userQuota != null) {
-                provisionalAccountList.add(ManageAccountsAdapter.AccountRecyclerItem.AccountItem(account, userQuota))
-            }
+                ?: UserQuota(account.name, -4, 0, 0, UserQuotaState.NORMAL)
+            provisionalAccountList.add(ManageAccountsAdapter.AccountRecyclerItem.AccountItem(account, userQuota))
         }
 
         // Add Create Account item at the end of account list if multi-account is enabled

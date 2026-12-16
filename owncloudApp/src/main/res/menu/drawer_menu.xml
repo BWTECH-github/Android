@@ -23,6 +23,13 @@
       all items in this group MUST have orderInCategory="0" set
     -->
     <group android:id="@+id/drawer_menu_settings_etc">
+        <!-- Only visible when spaces are enabled for the account, see DrawerActivity.setSpacesVisibilityDrawer -->
+        <item
+            android:orderInCategory="3"
+            android:id="@+id/nav_spaces"
+            android:icon="@drawable/ic_spaces"
+            android:title="@string/bottom_nav_spaces"
+            android:visible="false" />
         <item
             android:orderInCategory="3"
             android:id="@+id/nav_settings"

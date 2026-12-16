@@ -45,12 +45,14 @@ class OCSpacesRepository(
             val capabilities = localCapabilitiesDataSource.getCapabilitiesForAccount(accountName)
             val isMultiPersonal = capabilities?.spaces?.hasMultiplePersonalSpaces
             val userQuota = personalSpace?.let {
-                if (isMultiPersonal == true) {
+                val quota = it.quota
+                val state = quota?.state?.let { value -> UserQuotaState.fromValue(value) } ?: UserQuotaState.NORMAL
+                if (isMultiPersonal == true || quota == null) {
                     UserQuota(accountName, -4, 0, 0, UserQuotaState.NORMAL)
-                } else if (it.quota?.total!!.toInt() == 0) {
-                    UserQuota(accountName, -3, it.quota?.used!!, it.quota?.total!!, UserQuotaState.fromValue(it.quota?.state!!))
+                } else if (quota.total == 0L) {
+                    UserQuota(accountName, -3, quota.used ?: 0, quota.total, state)
                 } else {
-                    UserQuota(accountName, it.quota?.remaining!!, it.quota?.used!!, it.quota?.total!!, UserQuotaState.fromValue(it.quota?.state!!))
+                    UserQuota(accountName, quota.remaining ?: -3, quota.used ?: 0, quota.total, state)
                 }
             } ?: UserQuota(accountName, -4, 0, 0, UserQuotaState.NORMAL)
             localUserDataSource.saveQuotaForAccount(accountName, userQuota)

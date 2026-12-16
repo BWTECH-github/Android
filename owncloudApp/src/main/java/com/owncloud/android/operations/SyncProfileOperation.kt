@@ -23,6 +23,7 @@ import android.accounts.Account
 import android.accounts.AccountManager
 import com.owncloud.android.MainApp.Companion.appContext
 import com.owncloud.android.domain.capabilities.usecases.GetStoredCapabilitiesUseCase
+import com.owncloud.android.domain.spaces.usecases.GetPersonalSpaceForAccountUseCase
 import com.owncloud.android.domain.user.usecases.GetUserAvatarAsyncUseCase
 import com.owncloud.android.domain.user.usecases.GetUserInfoAsyncUseCase
 import com.owncloud.android.domain.user.usecases.RefreshUserQuotaFromServerAsyncUseCase
@@ -64,7 +65,13 @@ class SyncProfileOperation(
                     val storedCapabilities = getStoredCapabilitiesUseCase(GetStoredCapabilitiesUseCase.Params(account.name))
 
                     storedCapabilities?.let {
-                        if (!it.isSpacesAllowed()) {
+                        // For spaces accounts the quota comes from the personal space.
+                        // If there is none (e.g. the server's graph API did not return it), fall back to the classic quota request.
+                        val hasPersonalSpace = it.isSpacesAllowed() && run {
+                            val getPersonalSpaceForAccountUseCase: GetPersonalSpaceForAccountUseCase by inject()
+                            getPersonalSpaceForAccountUseCase(GetPersonalSpaceForAccountUseCase.Params(account.name)) != null
+                        }
+                        if (!hasPersonalSpace) {
                             val refreshUserQuotaFromServerAsyncUseCase: RefreshUserQuotaFromServerAsyncUseCase by inject()
                             val userQuotaResult =
                                 refreshUserQuotaFromServerAsyncUseCase(

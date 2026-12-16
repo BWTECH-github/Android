@@ -89,7 +89,7 @@ data class CapabilityResponse(
         CapabilityBooleanType.fromBooleanValue(capabilities?.fileSharingCapabilities?.fileSharingFederation?.outgoing),
         filesSharingUserProfilePicture =
         CapabilityBooleanType.fromBooleanValue(capabilities?.fileSharingCapabilities?.fileSharingUser?.profilePicture),
-        spaces = capabilities?.spacesCapabilities?.toSpaces(),
+        spaces = capabilities?.spacesCapabilities?.toSpaces() ?: capabilities?.ocoSpacesCapabilities?.toSpaces(),
         passwordPolicy = capabilities?.passwordPolicyCapabilities?.toPasswordPolicy(),
     )
 }
@@ -106,6 +106,8 @@ data class Capabilities(
     val davCapabilities: DavCapabilities?,
     @Json(name = "spaces")
     val spacesCapabilities: SpacesCapabilities?,
+    @Json(name = "oco_spaces")
+    val ocoSpacesCapabilities: OcoSpacesCapabilities?,
     @Json(name = "password_policy")
     val passwordPolicyCapabilities: PasswordPolicyCapabilities?,
 )
@@ -221,6 +223,23 @@ data class SpacesCapabilities(
     val hasMultiplePersonalSpaces: Boolean?,
 ) {
     fun toSpaces() = RemoteSpaces(enabled, projects, shareJail, hasMultiplePersonalSpaces)
+}
+
+/**
+ * Capability published by the oco_spaces server plugin (ownCloud 10), which replaces the former spaces plugin.
+ * It only reports "enabled" and "version", so the remaining spaces flags fall back to defaults.
+ */
+@JsonClass(generateAdapter = true)
+data class OcoSpacesCapabilities(
+    val enabled: Boolean?,
+    val version: String?,
+) {
+    fun toSpaces() = RemoteSpaces(
+        enabled = enabled == true,
+        projects = false,
+        shareJail = null,
+        hasMultiplePersonalSpaces = null,
+    )
 }
 
 @JsonClass(generateAdapter = true)
