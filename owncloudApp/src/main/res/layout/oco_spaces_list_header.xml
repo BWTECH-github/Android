@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Search field and sort selector above the list of oco spaces (ownCloud 10, oco_spaces plugin) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/standard_margin"
+    android:paddingTop="@dimen/standard_half_margin">
+
+    <androidx.appcompat.widget.SearchView
+        android:id="@+id/oco_spaces_search_view"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/oco_spaces_search_background"
+        app:iconifiedByDefault="false"
+        app:queryBackground="@android:color/transparent"
+        app:queryHint="@string/actionbar_search_space" />
+
+    <LinearLayout
+        android:id="@+id/oco_spaces_sort_selector"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/standard_half_margin"
+        android:background="?android:attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingVertical="@dimen/standard_half_padding"
+        android:paddingHorizontal="8dp">
+
+        <ImageView
+            android:id="@+id/oco_spaces_sort_icon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:importantForAccessibility="no"
+            app:tint="@color/textColor"
+            tools:src="@drawable/ic_sort_by_date" />
+
+        <TextView
+            android:id="@+id/oco_spaces_sort_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/standard_half_margin"
+            android:textColor="@color/textColor"
+            android:textSize="@dimen/two_line_primary_text_size"
+            tools:text="@string/oco_spaces_sort_newest_first" />
+
+    </LinearLayout>
+
+</LinearLayout>

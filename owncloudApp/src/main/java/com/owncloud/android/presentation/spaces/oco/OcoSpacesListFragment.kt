@@ -11,6 +11,7 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
@@ -29,6 +30,7 @@ import com.owncloud.android.extensions.toTitleStringRes
 import com.owncloud.android.presentation.common.UIResult
 import com.owncloud.android.presentation.spaces.SpacesListFragment.Companion.BUNDLE_KEY_CLICK_SPACE
 import com.owncloud.android.presentation.spaces.SpacesListFragment.Companion.REQUEST_KEY_CLICK_SPACE
+import com.owncloud.android.presentation.spaces.oco.OcoSpacesListViewModel.OcoSpacesSortType
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
@@ -77,7 +79,44 @@ class OcoSpacesListFragment : Fragment(), SearchView.OnQueryTextListener {
         binding.swipeRefreshSpacesList.setOnRefreshListener {
             ocoSpacesListViewModel.refreshSpacesFromServer()
         }
-        requireActivity().findViewById<SearchView>(R.id.root_toolbar_search_view)?.queryHint = getString(R.string.actionbar_search_space)
+        initHeader()
+    }
+
+    /** Search field and sort selector above the list */
+    private fun initHeader() {
+        with(binding.ocoSpacesHeader) {
+            root.isVisible = true
+            ocoSpacesSearchView.setOnQueryTextListener(this@OcoSpacesListFragment)
+            ocoSpacesSortSelector.setOnClickListener { anchor ->
+                PopupMenu(requireContext(), anchor).apply {
+                    OcoSpacesSortType.entries.forEach { sortType ->
+                        menu.add(Menu.NONE, sortType.ordinal, sortType.ordinal, sortType.toStringRes())
+                    }
+                    setOnMenuItemClickListener { item ->
+                        ocoSpacesListViewModel.updateSortType(OcoSpacesSortType.entries[item.itemId])
+                        true
+                    }
+                }.show()
+            }
+        }
+    }
+
+    private fun updateSortSelector(sortType: OcoSpacesSortType) {
+        with(binding.ocoSpacesHeader) {
+            ocoSpacesSortTitle.setText(sortType.toStringRes())
+            ocoSpacesSortIcon.setImageResource(
+                when (sortType) {
+                    OcoSpacesSortType.NEWEST_FIRST -> R.drawable.ic_sort_by_date
+                    OcoSpacesSortType.ALPHABETICAL -> R.drawable.ic_sort_by_name
+                }
+            )
+            ocoSpacesSortSelector.contentDescription = getString(R.string.oco_spaces_sort_content_description, getString(sortType.toStringRes()))
+        }
+    }
+
+    private fun OcoSpacesSortType.toStringRes(): Int = when (this) {
+        OcoSpacesSortType.NEWEST_FIRST -> R.string.oco_spaces_sort_newest_first
+        OcoSpacesSortType.ALPHABETICAL -> R.string.oco_spaces_sort_alphabetical
     }
 
     private fun subscribeToViewModels() {
@@ -85,6 +124,7 @@ class OcoSpacesListFragment : Fragment(), SearchView.OnQueryTextListener {
             val spaces = uiState.filteredSpaces
             showOrHideEmptyView(isEmpty = spaces.isEmpty() && !uiState.refreshing)
             ocoSpacesListAdapter.setData(spaces)
+            updateSortSelector(uiState.sortType)
             binding.swipeRefreshSpacesList.isRefreshing = uiState.refreshing
             uiState.error?.let { showErrorInSnackbar(R.string.spaces_sync_failed, it) }
         }

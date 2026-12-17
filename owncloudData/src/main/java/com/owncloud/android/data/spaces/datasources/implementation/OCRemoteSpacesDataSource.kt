@@ -118,6 +118,7 @@ class OCRemoteSpacesDataSource(
                 name = name,
                 description = description,
                 path = path,
+                createdAt = createdAt,
                 hasImage = hasImage == true,
                 imageUpdatedAt = imageUpdatedAt,
                 role = role,

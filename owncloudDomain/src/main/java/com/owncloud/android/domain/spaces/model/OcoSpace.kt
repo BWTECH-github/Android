@@ -16,6 +16,7 @@ data class OcoSpace(
     val name: String,
     val description: String?,
     val path: String,
+    val createdAt: Long?,
     val hasImage: Boolean,
     val imageUpdatedAt: Long?,
     val role: String?,

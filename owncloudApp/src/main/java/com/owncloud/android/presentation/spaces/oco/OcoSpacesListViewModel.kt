@@ -49,13 +49,9 @@ class OcoSpacesListViewModel(
 
     fun refreshSpacesFromServer() {
         viewModelScope.launch(coroutinesDispatcherProvider.io) {
-            _spacesList.update { it.copy(refreshing = true) }
+            _spacesList.update { it.copy(refreshing = true, sortType = OcoSpacesSortType.DEFAULT) }
             when (val result = getOcoSpacesAsyncUseCase(GetOcoSpacesAsyncUseCase.Params(accountName))) {
-                is UseCaseResult.Success -> _spacesList.update {
-                    // Pinned spaces first, then alphabetically
-                    val sortedSpaces = result.data.sortedWith(compareBy<OcoSpace> { space -> !space.isPinned }.thenBy { space -> space.name.lowercase() })
-                    it.copy(spaces = sortedSpaces, refreshing = false, error = null)
-                }
+                is UseCaseResult.Success -> _spacesList.update { it.copy(spaces = result.data, refreshing = false, error = null) }
                 is UseCaseResult.Error -> _spacesList.update { it.copy(refreshing = false, error = result.throwable) }
             }
         }
@@ -63,6 +59,10 @@ class OcoSpacesListViewModel(
 
     fun updateSearchFilter(newSearchFilter: String) {
         _spacesList.update { it.copy(searchFilter = newSearchFilter) }
+    }
+
+    fun updateSortType(newSortType: OcoSpacesSortType) {
+        _spacesList.update { it.copy(sortType = newSortType) }
     }
 
     /**
@@ -121,10 +121,30 @@ class OcoSpacesListViewModel(
         val refreshing: Boolean = false,
         val error: Throwable? = null,
         val searchFilter: String = "",
+        val sortType: OcoSpacesSortType = OcoSpacesSortType.DEFAULT,
     ) {
+        /** Spaces matching [searchFilter] in name or description, pinned ones first, then by [sortType] */
         val filteredSpaces: List<OcoSpace>
-            get() = if (searchFilter.isBlank()) spaces else spaces.filter { space ->
-                space.name.contains(searchFilter, ignoreCase = true) || space.description?.contains(searchFilter, ignoreCase = true) == true
+            get() {
+                val query = searchFilter.trim()
+                val matchingSpaces = if (query.isEmpty()) spaces else spaces.filter { space ->
+                    space.name.contains(query, ignoreCase = true) || space.description?.contains(query, ignoreCase = true) == true
+                }
+                return matchingSpaces.sortedWith(compareBy<OcoSpace> { space -> !space.isPinned }.then(sortType.comparator))
             }
+    }
+
+    enum class OcoSpacesSortType(val comparator: Comparator<OcoSpace>) {
+        // Spaces without creation date go last, the id keeps the creation order among them
+        NEWEST_FIRST(
+            compareByDescending<OcoSpace> { space -> space.createdAt ?: Long.MIN_VALUE }.thenByDescending { space -> space.id }
+        ),
+        ALPHABETICAL(
+            compareBy<OcoSpace, String>(String.CASE_INSENSITIVE_ORDER) { space -> space.name }.thenBy { space -> space.id }
+        );
+
+        companion object {
+            val DEFAULT = NEWEST_FIRST
+        }
     }
 }

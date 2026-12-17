@@ -723,6 +723,9 @@
     <string name="spaces_sync_failed">Spaces could not be refreshed</string>
     <string name="oco_space_open_failed">Space could not be opened</string>
     <string name="content_description_space_pinned">Pinned</string>
+    <string name="oco_spaces_sort_newest_first">Newest first</string>
+    <string name="oco_spaces_sort_alphabetical">Alphabetical</string>
+    <string name="oco_spaces_sort_content_description">Sorting: %1$s. Tap to change</string>
 
     <!-- Scoped storage migration wizard -->
     <string name="scoped_storage_wizard_explanation">Found %1$s of data on your external storage. It will be moved to the safe storage on your device. Remaining files will be cleaned from your external storage after the migration to avoid duplicates and vulnerability.</string>

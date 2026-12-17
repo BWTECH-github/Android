@@ -46,16 +46,29 @@
             android:visibility="gone"
             fab:layout_constraintTop_toTopOf="parent" />
 
+        <!-- Only shown for oco spaces (ownCloud 10) -->
+        <include
+            android:id="@+id/oco_spaces_header"
+            layout="@layout/oco_spaces_list_header"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/file_list_progress_bar_height"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:visibility="visible" />
+
         <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
             android:id="@+id/swipe_refresh_spaces_list"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="@dimen/file_list_progress_bar_height"
+            app:layout_goneMarginTop="@dimen/file_list_progress_bar_height"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintRight_toRightOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
+            app:layout_constraintTop_toBottomOf="@id/oco_spaces_header">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/recycler_spaces_list"
@@ -73,11 +86,11 @@
             android:id="@+id/empty_data_parent"
             layout="@layout/item_empty_dataset"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="0dp"
             android:layout_gravity="center"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toBottomOf="@id/oco_spaces_header" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
