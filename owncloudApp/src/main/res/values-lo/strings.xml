@@ -736,10 +736,6 @@
     <string name="open_in_web_error_too_early">ຄຸນສົມບັດກຳລັງໂຫຼດ. ກະລຸນາລອງໃໝ່ໃນອີກສອງສາມວິນາທີ.</string>
 
     <!-- oCIS accounts warning -->
-    <string name="ocis_accounts_warning_title">ບັນຊີ oCIS ຍັງບໍ່ຮອງຮັບ</string>
-    <string name="ocis_accounts_warning_message">ບາງຄຸນສົມບັດອາດຈະບໍ່ເຮັດວຽກຕາມທີ່ຄາດຫວັງ. ກະລຸນາຮັບຊາບວ່າອາດຈະເຮັດໃຫ້ข้อมูลสูญหายหรือเสียหาย. ໂດຍການດຳເນີນການຕໍ່, ທ່ານຮັບทราบຄວາມສ່ຽງນີ້.</string>
-    <string name="ocis_accounts_warning_checkbox_message">ຂ້ອຍເຂົ້າໃຈຄວາມສ່ຽງ</string>
-    <string name="ocis_accounts_warning_button">ດຳເນີນການ</string>
 
     <string name="tab_label_ascii">Ascii</string>
 

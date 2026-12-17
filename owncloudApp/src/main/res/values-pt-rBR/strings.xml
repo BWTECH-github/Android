@@ -739,10 +739,6 @@
     <string name="open_in_web_error_too_early">O arquivo solicitado ainda não está disponível. Tente novamente mais tarde.</string>
 
     <!-- oCIS accounts warning -->
-    <string name="ocis_accounts_warning_title">Aviso de contas de escala infinita</string>
-    <string name="ocis_accounts_warning_message">Remova a conta e faça login novamente para obter o recurso de espaços.</string>
-    <string name="ocis_accounts_warning_checkbox_message">Não mostrar novamente</string>
-    <string name="ocis_accounts_warning_button">Entendido</string>
 
     <string name="tab_label_ascii">Texto</string>
 

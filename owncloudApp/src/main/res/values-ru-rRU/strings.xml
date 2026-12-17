@@ -666,10 +666,6 @@
   <string name="open_in_web_error_not_supported">нет приложений, которые поддерживают этот тип файла</string>
   <string name="open_in_web_error_too_early">Запрашиваемый файл в данный момент недоступен, пожалуйста, попробуйте позже </string>
   <!--oCIS accounts warning-->
-  <string name="ocis_accounts_warning_title">Предупреждение о бесконечной шкале счетов</string>
-  <string name="ocis_accounts_warning_message">Пожалуйста, удалите учетную запись и войдите снова, чтобы получить возможность использования пространства.</string>
-  <string name="ocis_accounts_warning_checkbox_message">Не показывать снова</string>
-  <string name="ocis_accounts_warning_button">понял</string>
   <string name="tab_label_ascii">Текст</string>
   <string name="apply_to_all_conflicts">Применить ко всем %1$s конфликтам </string>
   <string name="log_file_downloaded">загружен файл журнала</string>

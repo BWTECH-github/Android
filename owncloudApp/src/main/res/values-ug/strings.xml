@@ -562,10 +562,6 @@
   <string name="open_in_web_error_not_supported">بۇ ھۆججەت تىپىنى قوللايدىغان ئەپلەر يوق.</string>
   <string name="open_in_web_error_too_early">تەلەپ قىلىنغان ھۆججەت تېخى تېپىلمىدى ، كېيىن قايتا سىناڭ.</string>
   <!--oCIS accounts warning-->
-  <string name="ocis_accounts_warning_title">چەكسىز كۆلەم ھېساباتى ئاگاھلاندۇرۇشى</string>
-  <string name="ocis_accounts_warning_message">بوشلۇقنى ئېلىش ئۈچۈن ھېساباتنى ئۆچۈرۈپ قايتا كىرىڭ.</string>
-  <string name="ocis_accounts_warning_checkbox_message">قايتا كۆرسەتمەڭ</string>
-  <string name="ocis_accounts_warning_button">چۈشىنىلدى</string>
   <string name="tab_label_ascii">تېكىست</string>
   <string name="apply_to_all_conflicts">بارلىق%1$s توقۇنۇشقا ئىشلىتىڭ</string>
   <string name="log_file_downloaded">خاتىرە ھۆججىتى چۈشۈرۈلدى</string>

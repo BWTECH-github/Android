@@ -752,10 +752,6 @@
     <string name="open_in_web_error_too_early">El fichero solicitado no está disponible aún, por favor inténtelo más tarde.</string>
 
     <!-- oCIS accounts warning -->
-    <string name="ocis_accounts_warning_title">Aviso en cuentas Infinite Scale</string>
-    <string name="ocis_accounts_warning_message">Por favor, elimine la cuenta y loguéese de nuevo para obtener la funcionalidad spaces.</string>
-    <string name="ocis_accounts_warning_checkbox_message">No mostrar de nuevo</string>
-    <string name="ocis_accounts_warning_button">Entendido</string>
 
     <string name="tab_label_ascii">Texto</string>
 

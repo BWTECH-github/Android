@@ -36,8 +36,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
-import android.widget.CheckBox
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.pm.PackageInfoCompat
 import com.owncloud.android.data.providers.implementation.OCSharedPreferencesProvider
@@ -49,10 +47,6 @@ import com.owncloud.android.dependecyinjection.remoteDataSourceModule
 import com.owncloud.android.dependecyinjection.repositoryModule
 import com.owncloud.android.dependecyinjection.useCaseModule
 import com.owncloud.android.dependecyinjection.viewModelModule
-import com.owncloud.android.domain.capabilities.usecases.GetStoredCapabilitiesUseCase
-import com.owncloud.android.domain.spaces.model.OCSpace
-import com.owncloud.android.domain.spaces.usecases.GetPersonalSpaceForAccountUseCase
-import com.owncloud.android.domain.user.usecases.GetStoredQuotaUseCase
 import com.owncloud.android.extensions.createNotificationChannel
 import com.owncloud.android.extensions.fitAppBarToSystemBars
 import com.owncloud.android.extensions.paintNavigationBarBackground
@@ -68,10 +62,8 @@ import com.owncloud.android.presentation.security.pattern.PatternActivity
 import com.owncloud.android.presentation.security.pattern.PatternManager
 import com.owncloud.android.presentation.settings.appearance.SettingsAppearanceFragment.Companion.PREF_ENABLE_DARKMODE
 import com.owncloud.android.presentation.settings.logging.SettingsLogsFragment.Companion.PREFERENCE_ENABLE_LOGGING
-import com.owncloud.android.providers.CoroutinesDispatcherProvider
 import com.owncloud.android.providers.LogsProvider
 import com.owncloud.android.providers.MdmProvider
-import com.owncloud.android.ui.activity.FileDisplayActivity
 import com.owncloud.android.ui.activity.FileDisplayActivity.Companion.PREFERENCE_CLEAR_DATA_ALREADY_TRIGGERED
 import com.owncloud.android.ui.activity.WhatsNewActivity
 import com.owncloud.android.utils.CONFIGURATION_ALLOW_SCREENSHOTS
@@ -81,10 +73,6 @@ import com.owncloud.android.utils.FILE_SYNC_CONFLICT_NOTIFICATION_CHANNEL_ID
 import com.owncloud.android.utils.FILE_SYNC_NOTIFICATION_CHANNEL_ID
 import com.owncloud.android.utils.MEDIA_SERVICE_NOTIFICATION_CHANNEL_ID
 import com.owncloud.android.utils.UPLOAD_NOTIFICATION_CHANNEL_ID
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
-import org.koin.android.ext.android.inject
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -144,27 +132,8 @@ class MainApp : Application() {
 
                         val pref = PreferenceManager.getDefaultSharedPreferences(appContext)
                         val clearDataAlreadyTriggered = pref.contains(PREFERENCE_CLEAR_DATA_ALREADY_TRIGGERED)
-                        if (clearDataAlreadyTriggered || isNewVersionCode()) {
-                            val dontShowAgainDialogPref = pref.getBoolean(PREFERENCE_KEY_DONT_SHOW_OCIS_ACCOUNT_WARNING_DIALOG, false)
-                            if (!dontShowAgainDialogPref && shouldShowDialog(activity)) {
-                                val checkboxDialog = activity.layoutInflater.inflate(R.layout.checkbox_dialog, null)
-                                val checkbox = checkboxDialog.findViewById<CheckBox>(R.id.checkbox_dialog)
-                                checkbox.setText(R.string.ocis_accounts_warning_checkbox_message)
-                                val builder = AlertDialog.Builder(activity).apply {
-                                    setView(checkboxDialog)
-                                    setTitle(R.string.ocis_accounts_warning_title)
-                                    setMessage(R.string.ocis_accounts_warning_message)
-                                    setCancelable(false)
-                                    setPositiveButton(R.string.ocis_accounts_warning_button) { _, _ ->
-                                        if (checkbox.isChecked) {
-                                            pref.edit().putBoolean(PREFERENCE_KEY_DONT_SHOW_OCIS_ACCOUNT_WARNING_DIALOG, true).apply()
-                                        }
-                                    }
-                                }
-                                val alertDialog = builder.create()
-                                alertDialog.show()
-                            }
-                        } else { // "Clear data" button is pressed from the app settings in the device settings.
+                        if (!clearDataAlreadyTriggered && !isNewVersionCode()) {
+                            // "Clear data" button is pressed from the app settings in the device settings.
                             AccountUtils.deleteAccounts(appContext)
                             WhatsNewActivity.runIfNeeded(activity)
                         }
@@ -180,46 +149,6 @@ class MainApp : Application() {
                 activity.fitAppBarToSystemBars()
                 activity.paintNavigationBarBackground()
             }
-
-            private fun shouldShowDialog(activity: Activity) =
-                runBlocking(CoroutinesDispatcherProvider().io) {
-                    if (activity !is FileDisplayActivity) return@runBlocking false
-                    val account = AccountUtils.getCurrentOwnCloudAccount(appContext) ?: return@runBlocking false
-
-                    val getStoredCapabilitiesUseCase: GetStoredCapabilitiesUseCase by inject()
-                    val capabilities = withContext(CoroutineScope(CoroutinesDispatcherProvider().io).coroutineContext) {
-                        getStoredCapabilitiesUseCase(
-                            GetStoredCapabilitiesUseCase.Params(
-                                accountName = account.name
-                            )
-                        )
-                    }
-                    val spacesAllowed = capabilities != null && capabilities.isSpacesAllowed()
-
-                    var personalSpace: OCSpace? = null
-                    if (spacesAllowed) {
-                        val getPersonalSpaceForAccountUseCase: GetPersonalSpaceForAccountUseCase by inject()
-                        personalSpace = withContext(CoroutineScope(CoroutinesDispatcherProvider().io).coroutineContext) {
-                            getPersonalSpaceForAccountUseCase(
-                                GetPersonalSpaceForAccountUseCase.Params(
-                                    accountName = account.name
-                                )
-                            )
-                        }
-                    }
-
-                    val getStoredQuotaUseCase: GetStoredQuotaUseCase by inject()
-                    val quota = withContext(CoroutineScope(CoroutinesDispatcherProvider().io).coroutineContext) {
-                        getStoredQuotaUseCase(
-                            GetStoredQuotaUseCase.Params(
-                                accountName = account.name
-                            )
-                        )
-                    }
-                    val isLightUser = quota.getDataOrNull()?.available == -4L
-
-                    spacesAllowed && personalSpace == null && !isLightUser
-                }
 
             override fun onActivityStarted(activity: Activity) {
                 Timber.v("${activity.javaClass.simpleName} onStart() starting")
@@ -348,7 +277,6 @@ class MainApp : Application() {
 
         const val PREFERENCE_KEY_LAST_SEEN_VERSION_CODE = "lastSeenVersionCode"
 
-        const val PREFERENCE_KEY_DONT_SHOW_OCIS_ACCOUNT_WARNING_DIALOG = "PREFERENCE_KEY_DONT_SHOW_OCIS_ACCOUNT_WARNING_DIALOG"
 
         /**
          * Next methods give access in code to some constants that need to be defined in string resources to be referred

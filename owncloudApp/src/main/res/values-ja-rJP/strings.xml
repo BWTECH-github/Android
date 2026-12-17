@@ -737,10 +737,6 @@
     <string name="open_in_web_error_too_early">要求されたファイルはまだ利用できません。後でもう一度お試しください。</string>
 
     <!-- oCIS accounts warning -->
-    <string name="ocis_accounts_warning_title">Infinite Scale アカウントの警告</string>
-    <string name="ocis_accounts_warning_message">スペース機能にアクセスするにはこのアカウントを一度削除して再度ログインしてください。</string>
-    <string name="ocis_accounts_warning_checkbox_message">今後表示しない</string>
-    <string name="ocis_accounts_warning_button">理解しました</string>
 
     <string name="tab_label_ascii">テキスト</string>
 

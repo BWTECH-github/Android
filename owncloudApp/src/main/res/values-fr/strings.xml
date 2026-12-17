@@ -577,8 +577,6 @@ Téléchargez-le ici : %2$s</string>
   <!--Open in web-->
   <string name="ic_action_open_in_web">Afficher dans le navigateur web</string>
   <!--oCIS accounts warning-->
-  <string name="ocis_accounts_warning_checkbox_message">Ne plus montrer</string>
-  <string name="ocis_accounts_warning_button">J\'ai compris</string>
   <string name="tab_label_ascii">Texte</string>
   <string name="apply_to_all_conflicts">Appliquer pour les %1$s conflits</string>
   <!--DeepLinks-->

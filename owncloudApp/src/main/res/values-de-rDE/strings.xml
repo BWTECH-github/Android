@@ -768,10 +768,6 @@
     <string name="open_in_web_error_too_early">Die Datei ist noch nicht verfügbar, bitte versuchen Sie es später noch einmal.</string>
 
     <!-- oCIS accounts warning -->
-    <string name="ocis_accounts_warning_title">Infinite Scale Kontowarnung</string>
-    <string name="ocis_accounts_warning_message">Bitte das Konto entfernen und neu einloggen, um die Spaces-Funktion zu nutzen.</string>
-    <string name="ocis_accounts_warning_checkbox_message">Nicht mehr anzeigen</string>
-    <string name="ocis_accounts_warning_button">Verstanden</string>
 
     <string name="tab_label_ascii">Text</string>
 

@@ -730,10 +730,6 @@
     <string name="open_in_web_error_too_early">Pyydetty tiedosto ei ole vielä saatavilla, kokeile hetken päästä uudelleen.</string>
 
     <!-- oCIS accounts warning -->
-    <string name="ocis_accounts_warning_title">Rajoittamattomien tilien varoitus</string>
-    <string name="ocis_accounts_warning_message">Poista tili ja kirjaudu uudelleen, jotta saat tilat-ominaisuuden käyttöön.</string>
-    <string name="ocis_accounts_warning_checkbox_message">Älä näytä enää</string>
-    <string name="ocis_accounts_warning_button">Ymmärretty</string>
 
     <string name="tab_label_ascii">Teksti</string>
 

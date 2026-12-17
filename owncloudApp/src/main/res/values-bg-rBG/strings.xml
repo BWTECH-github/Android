@@ -542,7 +542,6 @@
   <string name="ic_action_open_with_web">Отваряне в %1$s (уеб)</string>
   <string name="open_in_web_error_generic">Не може да се отвори в мрежата</string>
   <!--oCIS accounts warning-->
-  <string name="ocis_accounts_warning_checkbox_message">Не показвай отново</string>
   <string name="tab_label_ascii">Текст</string>
   <!--DeepLinks-->
   <string name="fab_refresh_text">Опресняване</string>

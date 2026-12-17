@@ -776,10 +776,6 @@
     <string name="open_in_web_error_too_early">The requested file is not yet available, please try again later.</string>
 
     <!-- oCIS accounts warning -->
-    <string name="ocis_accounts_warning_title">Infinite Scale accounts warning</string>
-    <string name="ocis_accounts_warning_message">Please remove the account and log in again to get the spaces feature.</string>
-    <string name="ocis_accounts_warning_checkbox_message">Don\'t show again</string>
-    <string name="ocis_accounts_warning_button">Understood</string>
 
     <string name="apply_to_all_conflicts">Apply to all %1$s conflicts</string>
     <string name="log_file_downloaded">Log file downloaded</string>

@@ -726,10 +726,6 @@
     <string name="open_in_web_error_too_early">Запрашиваемый файл в данный момент недоступен, пожалуйста, попробуйте позже </string>
 
     <!-- oCIS accounts warning -->
-    <string name="ocis_accounts_warning_title">Предупреждение о бесконечной шкале счетов</string>
-    <string name="ocis_accounts_warning_message">Пожалуйста, удалите учетную запись и войдите снова, чтобы получить возможность использования пространств.</string>
-    <string name="ocis_accounts_warning_checkbox_message">Не показывать снова</string>
-    <string name="ocis_accounts_warning_button">понял</string>
 
     <string name="tab_label_ascii">Текст</string>
 
