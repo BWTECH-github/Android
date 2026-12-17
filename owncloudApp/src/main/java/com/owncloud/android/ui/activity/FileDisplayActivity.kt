@@ -180,6 +180,8 @@ class FileDisplayActivity : FileActivity(),
     private var syncInProgress = false
 
     var fileListOption = FileListOption.ALL_FILES
+
+    private var spaceFolderOpenedFromSpacesListId: Long? = null
     private var waitingToSend: OCFile? = null
     private var waitingToOpen: OCFile? = null
 
@@ -234,6 +236,9 @@ class FileDisplayActivity : FileActivity(),
             filesUploadHelper = savedInstanceState.getParcelable(KEY_UPLOAD_HELPER)
             fileListOption =
                 savedInstanceState.getParcelable(KEY_FILE_LIST_OPTION) as? FileListOption ?: FileListOption.ALL_FILES
+            if (savedInstanceState.containsKey(KEY_SPACE_FOLDER_OPENED_FROM_SPACES_LIST_ID)) {
+                spaceFolderOpenedFromSpacesListId = savedInstanceState.getLong(KEY_SPACE_FOLDER_OPENED_FROM_SPACES_LIST_ID)
+            }
             if (account != null) {
                 filesUploadHelper?.init(this, account.name)
             }
@@ -285,6 +290,7 @@ class FileDisplayActivity : FileActivity(),
 
         supportFragmentManager.setFragmentResultListener(REQUEST_KEY_CLICK_SPACE, this) { _, bundle ->
             val rootSpaceFolder = bundle.getParcelable<OCFile>(BUNDLE_KEY_CLICK_SPACE)
+            spaceFolderOpenedFromSpacesListId = rootSpaceFolder?.id
             file = rootSpaceFolder
             initAndShowListOfFiles()
         }
@@ -780,6 +786,10 @@ class FileDisplayActivity : FileActivity(),
                     finish()
                     return
                 }
+                // If current folder is the space opened from the spaces list, back to the spaces list instead of its parent folder
+                else if (currentDirDisplayed.id != null && currentDirDisplayed.id == spaceFolderOpenedFromSpacesListId) {
+                    navigateTo(FileListOption.SPACES_LIST)
+                }
                 // If current file is root folder
                 else if (currentDirDisplayed.parentId == ROOT_PARENT_ID) {
                     // If current space is a project space or personal in a multi-personal account, navigate back to the spaces list
@@ -808,6 +818,7 @@ class FileDisplayActivity : FileActivity(),
         outState.putParcelable(KEY_WAITING_TO_PREVIEW, fileWaitingToPreview)
         outState.putBoolean(KEY_SYNC_IN_PROGRESS, syncInProgress)
         outState.putParcelable(KEY_FILE_LIST_OPTION, fileListOption)
+        spaceFolderOpenedFromSpacesListId?.let { outState.putLong(KEY_SPACE_FOLDER_OPENED_FROM_SPACES_LIST_ID, it) }
         //outState.putBoolean(KEY_REFRESH_SHARES_IN_PROGRESS,
         // mRefreshSharesInProgress);
         outState.putParcelable(KEY_WAITING_TO_SEND, waitingToSend)
@@ -1791,6 +1802,8 @@ class FileDisplayActivity : FileActivity(),
 
     private fun navigateTo(newFileListOption: FileListOption, initialState: Boolean = false) {
         val previousFileListOption = fileListOption
+        // Another tab (or the spaces list again): the folder is no longer the space opened from the list
+        spaceFolderOpenedFromSpacesListId = null
         when (newFileListOption) {
             FileListOption.ALL_FILES -> {
                 if (isLightUser) {
@@ -2080,6 +2093,7 @@ class FileDisplayActivity : FileActivity(),
         private const val KEY_WAITING_TO_SEND = "WAITING_TO_SEND"
         private const val KEY_UPLOAD_HELPER = "FILE_UPLOAD_HELPER"
         private const val KEY_FILE_LIST_OPTION = "FILE_LIST_OPTION"
+        private const val KEY_SPACE_FOLDER_OPENED_FROM_SPACES_LIST_ID = "SPACE_FOLDER_OPENED_FROM_SPACES_LIST_ID"
         const val KEY_DEEP_LINK_ACCOUNTS_CHECKED = "DEEP_LINK_ACCOUNTS_CHECKED"
 
         private const val CUSTOM_DIALOG_TAG = "CUSTOM_DIALOG"
