@@ -10,7 +10,9 @@ import com.owncloud.android.data.providers.SharedPreferencesProvider
 import com.owncloud.android.domain.UseCaseResult
 import com.owncloud.android.domain.files.model.OCFile
 import com.owncloud.android.domain.files.model.OCFile.Companion.ROOT_PATH
+import com.owncloud.android.domain.files.model.OCFileWithSyncInfo
 import com.owncloud.android.domain.files.usecases.GetFileByRemotePathUseCase
+import com.owncloud.android.domain.files.usecases.GetFolderContentAsStreamUseCase
 import com.owncloud.android.domain.spaces.model.OcoSpace
 import com.owncloud.android.domain.spaces.usecases.GetOcoSpacesAsyncUseCase
 import com.owncloud.android.domain.spaces.usecases.GetPersonalSpaceForAccountUseCase
@@ -21,22 +23,26 @@ import com.owncloud.android.presentation.files.SortOrder
 import com.owncloud.android.presentation.files.SortType
 import com.owncloud.android.providers.CoroutinesDispatcherProvider
 import com.owncloud.android.usecases.synchronization.SynchronizeFolderUseCase
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
 /**
- * Lists the spaces of the oco_spaces server plugin (ownCloud 10) and resolves the folder of a space to open it.
+ * Lists the spaces of the oco_spaces server plugin (ownCloud 10) and resolves the folder of a space to open it
+ * or to run an option of the long press on it (synchronize, available offline, favorite).
  */
 class OcoSpacesListViewModel(
     private val getOcoSpacesAsyncUseCase: GetOcoSpacesAsyncUseCase,
     private val pinOcoSpaceUseCase: PinOcoSpaceUseCase,
     private val getPersonalSpaceForAccountUseCase: GetPersonalSpaceForAccountUseCase,
     private val getFileByRemotePathUseCase: GetFileByRemotePathUseCase,
+    private val getFolderContentAsStreamUseCase: GetFolderContentAsStreamUseCase,
     private val synchronizeFolderUseCase: SynchronizeFolderUseCase,
     private val coroutinesDispatcherProvider: CoroutinesDispatcherProvider,
     private val sharedPreferencesProvider: SharedPreferencesProvider,
@@ -59,6 +65,11 @@ class OcoSpacesListViewModel(
     private val _pinSpaceFlow = MutableSharedFlow<Event<UIResult<Boolean>>>()
     val pinSpaceFlow: SharedFlow<Event<UIResult<Boolean>>> = _pinSpaceFlow
 
+    private val _spaceFolderActionFlow = MutableSharedFlow<Event<UIResult<SpaceFolderAction>>>()
+    val spaceFolderActionFlow: SharedFlow<Event<UIResult<SpaceFolderAction>>> = _spaceFolderActionFlow
+
+    private var observeSpaceFoldersJob: Job? = null
+
     init {
         refreshSpacesFromServer()
     }
@@ -67,7 +78,10 @@ class OcoSpacesListViewModel(
         viewModelScope.launch(coroutinesDispatcherProvider.io) {
             _spacesList.update { it.copy(refreshing = true) }
             when (val result = getOcoSpacesAsyncUseCase(GetOcoSpacesAsyncUseCase.Params(accountName))) {
-                is UseCaseResult.Success -> _spacesList.update { it.copy(spaces = result.data, refreshing = false, error = null) }
+                is UseCaseResult.Success -> {
+                    _spacesList.update { it.copy(spaces = result.data, refreshing = false, error = null) }
+                    observeSpaceFolders(result.data)
+                }
                 is UseCaseResult.Error -> _spacesList.update { it.copy(refreshing = false, error = result.throwable) }
             }
         }
@@ -105,44 +119,99 @@ class OcoSpacesListViewModel(
         }
     }
 
+    fun openSpace(ocoSpace: OcoSpace) {
+        viewModelScope.launch(coroutinesDispatcherProvider.io) {
+            _openSpaceFlow.emit(Event(UIResult.Loading()))
+            when (val result = resolveSpaceFolder(ocoSpace)) {
+                is UseCaseResult.Success -> _openSpaceFlow.emit(Event(UIResult.Success(result.data)))
+                is UseCaseResult.Error -> _openSpaceFlow.emit(Event(UIResult.Error(result.throwable)))
+            }
+        }
+    }
+
+    /**
+     * Gets the current folder of [ocoSpace] from the database, so that the fragment runs [option] on it
+     * the same way as the file list does for a folder.
+     */
+    fun runSpaceFolderAction(ocoSpace: OcoSpace, option: SpaceFolderOption) {
+        viewModelScope.launch(coroutinesDispatcherProvider.io) {
+            _spaceFolderActionFlow.emit(Event(UIResult.Loading()))
+            when (val result = resolveSpaceFolder(ocoSpace)) {
+                is UseCaseResult.Success -> _spaceFolderActionFlow.emit(Event(UIResult.Success(SpaceFolderAction(result.data, option))))
+                is UseCaseResult.Error -> _spaceFolderActionFlow.emit(Event(UIResult.Error(result.throwable)))
+            }
+        }
+    }
+
     /**
      * The space is a regular folder in the user's home. If it was never browsed it is not in the database yet,
      * so its parent folders are refreshed first to get it (same approach as when opening a file by its remote id).
      */
-    fun openSpace(ocoSpace: OcoSpace) {
-        viewModelScope.launch(coroutinesDispatcherProvider.io) {
-            _openSpaceFlow.emit(Event(UIResult.Loading()))
-            val spaceId = getPersonalSpaceForAccountUseCase(GetPersonalSpaceForAccountUseCase.Params(accountName))?.root?.id
-            val remotePath = ocoSpace.folderRemotePath
+    private fun resolveSpaceFolder(ocoSpace: OcoSpace): UseCaseResult<OCFile> {
+        val spaceId = getPersonalSpaceId()
+        val remotePath = ocoSpace.folderRemotePath
 
-            var spaceFolder = getFolder(remotePath, spaceId)
-            if (spaceFolder == null) {
-                getParentPaths(remotePath).forEach { parentPath ->
-                    val syncResult = synchronizeFolderUseCase(
-                        SynchronizeFolderUseCase.Params(
-                            remotePath = parentPath,
-                            accountName = accountName,
-                            spaceId = spaceId,
-                            syncMode = SynchronizeFolderUseCase.SyncFolderMode.REFRESH_FOLDER,
-                        )
-                    )
-                    if (syncResult is UseCaseResult.Error) {
-                        Timber.e(syncResult.throwable, "Could not refresh $parentPath to open space ${ocoSpace.name}")
-                        _openSpaceFlow.emit(Event(UIResult.Error(syncResult.throwable)))
-                        return@launch
-                    }
-                }
-                spaceFolder = getFolder(remotePath, spaceId)
+        getFolder(remotePath, spaceId)?.let { return UseCaseResult.Success(it) }
+
+        getParentPaths(remotePath).forEach { parentPath ->
+            val syncResult = refreshFolder(parentPath, spaceId)
+            if (syncResult is UseCaseResult.Error) {
+                Timber.e(syncResult.throwable, "Could not refresh $parentPath to get the folder of space ${ocoSpace.name}")
+                return UseCaseResult.Error(syncResult.throwable)
             }
+        }
 
-            if (spaceFolder != null) {
-                _openSpaceFlow.emit(Event(UIResult.Success(spaceFolder)))
-            } else {
-                Timber.e("Folder $remotePath of space ${ocoSpace.name} not found")
-                _openSpaceFlow.emit(Event(UIResult.Error()))
+        return getFolder(remotePath, spaceId)?.let { UseCaseResult.Success(it) } ?: run {
+            Timber.e("Folder $remotePath of space ${ocoSpace.name} not found")
+            UseCaseResult.Error(IllegalStateException("Folder $remotePath of space ${ocoSpace.name} not found"))
+        }
+    }
+
+    /**
+     * Observes the folders of [spaces] in the database, to show on the cards whether a space is synchronizing,
+     * available offline or a favorite. The folders are read as content of their parent folders (usually "/Spaces/"),
+     * which are refreshed from the server first, so that spaces never browsed and favorites set elsewhere are shown too.
+     */
+    private fun observeSpaceFolders(spaces: List<OcoSpace>) {
+        observeSpaceFoldersJob?.cancel()
+        observeSpaceFoldersJob = viewModelScope.launch(coroutinesDispatcherProvider.io) {
+            val spaceId = getPersonalSpaceId()
+            val parentPaths = spaces.mapNotNull { space -> getParentPaths(space.folderRemotePath).lastOrNull() }.distinct()
+
+            val parentFolderFlows = parentPaths.mapNotNull { parentPath ->
+                // Its ancestors have to be in the database before the parent folder itself can be refreshed
+                if (getFolder(parentPath, spaceId) == null) {
+                    getParentPaths(parentPath).forEach { ancestorPath -> refreshFolder(ancestorPath, spaceId) }
+                }
+                val syncResult = refreshFolder(parentPath, spaceId)
+                if (syncResult is UseCaseResult.Error) {
+                    Timber.w(syncResult.throwable, "Could not refresh $parentPath to show the state of the spaces in it")
+                }
+                getFolder(parentPath, spaceId)?.id?.let { parentFolderId ->
+                    getFolderContentAsStreamUseCase(GetFolderContentAsStreamUseCase.Params(parentFolderId))
+                }
+            }
+            if (parentFolderFlows.isEmpty()) return@launch
+
+            combine(parentFolderFlows) { folderContents -> folderContents.flatMap { it } }.collect { files ->
+                val spaceFolders = files.filter { it.file.isFolder }.associateBy { it.file.remotePath }
+                _spacesList.update { it.copy(spaceFolders = spaceFolders) }
             }
         }
     }
+
+    private fun getPersonalSpaceId(): String? =
+        getPersonalSpaceForAccountUseCase(GetPersonalSpaceForAccountUseCase.Params(accountName))?.root?.id
+
+    private fun refreshFolder(remotePath: String, spaceId: String?) =
+        synchronizeFolderUseCase(
+            SynchronizeFolderUseCase.Params(
+                remotePath = remotePath,
+                accountName = accountName,
+                spaceId = spaceId,
+                syncMode = SynchronizeFolderUseCase.SyncFolderMode.REFRESH_FOLDER,
+            )
+        )
 
     private fun getFolder(remotePath: String, spaceId: String?): OCFile? =
         getFileByRemotePathUseCase(GetFileByRemotePathUseCase.Params(owner = accountName, remotePath = remotePath, spaceId = spaceId))
@@ -156,8 +225,15 @@ class OcoSpacesListViewModel(
         }
     }
 
+    /** Options of the long press on a space that are run on the folder of the space */
+    enum class SpaceFolderOption { SYNC, COPY, SET_AV_OFFLINE, UNSET_AV_OFFLINE, SET_FAVORITE, UNSET_FAVORITE }
+
+    data class SpaceFolderAction(val spaceFolder: OCFile, val option: SpaceFolderOption)
+
     data class OcoSpacesListUiState(
         val spaces: List<OcoSpace> = emptyList(),
+        /** Folders of the spaces with their sync state, by remote path (see [OcoSpace.folderRemotePath]) */
+        val spaceFolders: Map<String, OCFileWithSyncInfo> = emptyMap(),
         val refreshing: Boolean = false,
         val error: Throwable? = null,
         val searchFilter: String = "",

@@ -722,6 +722,7 @@
     <string name="synchronizing_account">Synchronizing account</string>
     <string name="spaces_sync_failed">Spaces could not be refreshed</string>
     <string name="oco_space_open_failed">Space could not be opened</string>
+    <string name="oco_space_action_failed">Folder of the space could not be found</string>
     <string name="content_description_space_pinned">Pinned</string>
     <string name="oco_space_pin">Pin</string>
     <string name="oco_space_unpin">Unpin</string>

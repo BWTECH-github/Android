@@ -81,6 +81,34 @@
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"/>
 
+                <!-- State of the space folder (synchronizing, available offline...), only used for oco spaces -->
+                <ImageView
+                    android:id="@+id/spaces_list_item_local_state_indicator"
+                    android:layout_width="@dimen/oco_space_indicator_size"
+                    android:layout_height="@dimen/oco_space_indicator_size"
+                    android:layout_margin="@dimen/standard_half_margin"
+                    android:elevation="2dp"
+                    android:importantForAccessibility="no"
+                    android:visibility="gone"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    tools:src="@drawable/offline_available_pin"
+                    tools:visibility="visible" />
+
+                <!-- Space folder marked as favorite, only used for oco spaces -->
+                <ImageView
+                    android:id="@+id/spaces_list_item_favorite_indicator"
+                    android:layout_width="@dimen/oco_space_indicator_size"
+                    android:layout_height="@dimen/oco_space_indicator_size"
+                    android:layout_margin="@dimen/standard_half_margin"
+                    android:elevation="2dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/favorite_pin"
+                    android:visibility="gone"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    tools:visibility="visible" />
+
             </androidx.constraintlayout.widget.ConstraintLayout>
 
             <View

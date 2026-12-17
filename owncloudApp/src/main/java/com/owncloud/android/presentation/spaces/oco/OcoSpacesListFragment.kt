@@ -4,6 +4,7 @@
  */
 package com.owncloud.android.presentation.spaces.oco
 
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Bundle
@@ -28,12 +29,17 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.owncloud.android.R
 import com.owncloud.android.databinding.FileOptionsBottomSheetFragmentBinding
 import com.owncloud.android.databinding.SpacesListFragmentBinding
+import com.owncloud.android.domain.availableoffline.model.AvailableOfflineStatus
 import com.owncloud.android.domain.files.model.FileListOption
+import com.owncloud.android.domain.files.model.FileMenuOption
+import com.owncloud.android.domain.files.model.OCFile
 import com.owncloud.android.domain.spaces.model.OcoSpace
 import com.owncloud.android.extensions.collectLatestLifecycleFlow
 import com.owncloud.android.extensions.showErrorInSnackbar
 import com.owncloud.android.extensions.showMessageInSnackbar
 import com.owncloud.android.extensions.toDrawableRes
+import com.owncloud.android.extensions.toDrawableResId
+import com.owncloud.android.extensions.toStringResId
 import com.owncloud.android.extensions.toSubtitleStringRes
 import com.owncloud.android.extensions.toTitleStringRes
 import com.owncloud.android.presentation.common.BottomSheetFragmentItemView
@@ -43,8 +49,15 @@ import com.owncloud.android.presentation.files.SortOptionsView
 import com.owncloud.android.presentation.files.SortOrder
 import com.owncloud.android.presentation.files.SortType
 import com.owncloud.android.presentation.files.ViewType
+import com.owncloud.android.presentation.files.operations.FileOperation
+import com.owncloud.android.presentation.files.operations.FileOperationsViewModel
 import com.owncloud.android.presentation.spaces.SpacesListFragment.Companion.BUNDLE_KEY_CLICK_SPACE
 import com.owncloud.android.presentation.spaces.SpacesListFragment.Companion.REQUEST_KEY_CLICK_SPACE
+import com.owncloud.android.presentation.spaces.oco.OcoSpacesListAdapter.OcoSpaceItem
+import com.owncloud.android.presentation.spaces.oco.OcoSpacesListViewModel.SpaceFolderOption
+import com.owncloud.android.ui.activity.FileDisplayActivity
+import com.owncloud.android.ui.activity.FolderPickerActivity
+import org.koin.androidx.viewmodel.ext.android.sharedViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
@@ -60,6 +73,8 @@ class OcoSpacesListFragment : Fragment(), SearchView.OnQueryTextListener {
     private val ocoSpacesListViewModel: OcoSpacesListViewModel by viewModel {
         parametersOf(requireArguments().getString(BUNDLE_ACCOUNT_NAME))
     }
+
+    private val fileOperationsViewModel by sharedViewModel<FileOperationsViewModel>()
 
     private lateinit var ocoSpacesListAdapter: OcoSpacesListAdapter
 
@@ -136,7 +151,7 @@ class OcoSpacesListFragment : Fragment(), SearchView.OnQueryTextListener {
         collectLatestLifecycleFlow(ocoSpacesListViewModel.spacesList) { uiState ->
             val spaces = uiState.filteredSpaces
             showOrHideEmptyView(isEmpty = spaces.isEmpty() && !uiState.refreshing)
-            ocoSpacesListAdapter.setData(spaces)
+            ocoSpacesListAdapter.setData(spaces.map { space -> OcoSpaceItem(space, uiState.spaceFolders[space.folderRemotePath]) })
             updateSortOptions(uiState.sortType, uiState.sortOrder)
             binding.swipeRefreshSpacesList.isRefreshing = uiState.refreshing
             uiState.error?.let { showErrorInSnackbar(R.string.spaces_sync_failed, it) }
@@ -167,11 +182,60 @@ class OcoSpacesListFragment : Fragment(), SearchView.OnQueryTextListener {
                 }
             }
         }
+
+        collectLatestLifecycleFlow(ocoSpacesListViewModel.spaceFolderActionFlow) { event ->
+            event.getContentIfNotHandled()?.let { uiResult ->
+                binding.syncProgressBar.isVisible = uiResult is UIResult.Loading
+                binding.syncProgressBar.isIndeterminate = uiResult is UIResult.Loading
+                when (uiResult) {
+                    is UIResult.Success -> uiResult.data?.let { runSpaceFolderAction(it.spaceFolder, it.option) }
+                    is UIResult.Error -> uiResult.error?.let { showErrorInSnackbar(R.string.oco_space_action_failed, it) }
+                        ?: showMessageInSnackbar(getString(R.string.oco_space_action_failed))
+                    is UIResult.Loading -> {}
+                }
+            }
+        }
+    }
+
+    /** The folder of the space is handled exactly like a folder in the file list, see MainFileListFragment */
+    private fun runSpaceFolderAction(spaceFolder: OCFile, option: SpaceFolderOption) {
+        when (option) {
+            // Downloads or updates all files of the folder, so there is no separate download option (as for folders in the file list)
+            SpaceFolderOption.SYNC -> synchronizeSpaceFolder(spaceFolder)
+            // The activity gets the picked target folder and copies the space folder (REQUEST_CODE__COPY_FILES)
+            SpaceFolderOption.COPY -> {
+                val action = Intent(activity, FolderPickerActivity::class.java)
+                action.putParcelableArrayListExtra(FolderPickerActivity.EXTRA_FILES, arrayListOf(spaceFolder))
+                action.putExtra(FolderPickerActivity.EXTRA_PICKER_MODE, FolderPickerActivity.PickerMode.COPY)
+                requireActivity().startActivityForResult(action, FileDisplayActivity.REQUEST_CODE__COPY_FILES)
+            }
+            SpaceFolderOption.SET_AV_OFFLINE -> {
+                fileOperationsViewModel.performOperation(FileOperation.SetFilesAsAvailableOffline(listOf(spaceFolder)))
+                synchronizeSpaceFolder(spaceFolder)
+            }
+            SpaceFolderOption.UNSET_AV_OFFLINE ->
+                fileOperationsViewModel.performOperation(FileOperation.UnsetFilesAsAvailableOffline(listOf(spaceFolder)))
+            SpaceFolderOption.SET_FAVORITE ->
+                fileOperationsViewModel.performOperation(FileOperation.SetFilesAsFavorite(listOf(spaceFolder)))
+            SpaceFolderOption.UNSET_FAVORITE ->
+                fileOperationsViewModel.performOperation(FileOperation.UnsetFilesAsFavorite(listOf(spaceFolder)))
+        }
+    }
+
+    private fun synchronizeSpaceFolder(spaceFolder: OCFile) {
+        fileOperationsViewModel.performOperation(
+            FileOperation.SynchronizeFolderOperation(
+                folderToSync = spaceFolder,
+                accountName = spaceFolder.owner,
+                isActionSetFolderAvailableOfflineOrSynchronize = true,
+            )
+        )
     }
 
     /**
      * Options of a space on long press, in the same bottom sheet as the options of a file.
-     * The only option is to pin or unpin the space, depending on its current state.
+     * Synchronize, available offline and favorite are run on the folder of the space, like in the file list,
+     * then the space is pinned or unpinned, depending on its current state.
      */
     private fun showSpaceOptionsBottomSheet(space: OcoSpace) {
         val bottomSheetBinding = FileOptionsBottomSheetFragmentBinding.inflate(layoutInflater)
@@ -190,6 +254,19 @@ class OcoSpacesListFragment : Fragment(), SearchView.OnQueryTextListener {
             fileSeparatorBottomSheet.isVisible = false
             fileLastModBottomSheet.isVisible = false
             centerSpaceOptionsHeader(this)
+
+            getSpaceFolderOptions(space).forEach { option ->
+                val menuOption = option.toFileMenuOption()
+                val optionView = BottomSheetFragmentItemView(requireContext()).apply {
+                    itemIcon = ResourcesCompat.getDrawable(resources, menuOption.toDrawableResId(), null)
+                    title = getString(menuOption.toStringResId())
+                    setOnClickListener {
+                        dialog.dismiss()
+                        ocoSpacesListViewModel.runSpaceFolderAction(space, option)
+                    }
+                }
+                fileOptionsBottomSheetLayout.addView(optionView)
+            }
 
             val pinOptionView = BottomSheetFragmentItemView(requireContext()).apply {
                 itemIcon = ResourcesCompat.getDrawable(resources, if (space.isPinned) R.drawable.ic_space_unpin else R.drawable.ic_space_pin, null)
@@ -215,6 +292,38 @@ class OcoSpacesListFragment : Fragment(), SearchView.OnQueryTextListener {
         })
         dialog.setOnShowListener { bottomSheetBehavior.peekHeight = bottomSheetBinding.root.measuredHeight }
         dialog.show()
+    }
+
+    /**
+     * Same rules as the file list for a single folder (FilterFileMenuOptionsUseCase): no synchronization while one is running,
+     * available offline only for a folder not yet available offline by itself or through its parent.
+     * While the folder of the space is not known yet, it was never browsed, so it is neither available offline nor a favorite.
+     */
+    private fun getSpaceFolderOptions(space: OcoSpace): List<SpaceFolderOption> {
+        val spaceFolder = ocoSpacesListViewModel.spacesList.value.spaceFolders[space.folderRemotePath]
+        val folder = spaceFolder?.file
+        val offlineStatus = folder?.availableOfflineStatus ?: AvailableOfflineStatus.NOT_AVAILABLE_OFFLINE
+        return buildList {
+            if (spaceFolder?.isSynchronizing != true) {
+                add(SpaceFolderOption.SYNC)
+                add(SpaceFolderOption.COPY)
+            }
+            when (offlineStatus) {
+                AvailableOfflineStatus.NOT_AVAILABLE_OFFLINE -> if (spaceFolder?.isSynchronizing != true) add(SpaceFolderOption.SET_AV_OFFLINE)
+                AvailableOfflineStatus.AVAILABLE_OFFLINE -> add(SpaceFolderOption.UNSET_AV_OFFLINE)
+                AvailableOfflineStatus.AVAILABLE_OFFLINE_PARENT -> {}
+            }
+            add(if (folder?.favorite == true) SpaceFolderOption.UNSET_FAVORITE else SpaceFolderOption.SET_FAVORITE)
+        }
+    }
+
+    private fun SpaceFolderOption.toFileMenuOption(): FileMenuOption = when (this) {
+        SpaceFolderOption.SYNC -> FileMenuOption.SYNC
+        SpaceFolderOption.COPY -> FileMenuOption.COPY
+        SpaceFolderOption.SET_AV_OFFLINE -> FileMenuOption.SET_AV_OFFLINE
+        SpaceFolderOption.UNSET_AV_OFFLINE -> FileMenuOption.UNSET_AV_OFFLINE
+        SpaceFolderOption.SET_FAVORITE -> FileMenuOption.SET_FAVORITE
+        SpaceFolderOption.UNSET_FAVORITE -> FileMenuOption.UNSET_FAVORITE
     }
 
     /**

@@ -707,6 +707,7 @@
     <string name="synchronizing_account">Konto wird synchronisiert</string>
     <string name="spaces_sync_failed">Spaces konnten nicht aktualisiert werden.</string>
     <string name="oco_space_open_failed">Space konnte nicht geöffnet werden.</string>
+    <string name="oco_space_action_failed">Ordner des Space konnte nicht gefunden werden.</string>
     <string name="content_description_space_pinned">Angeheftet</string>
     <string name="oco_space_pin">Anheften</string>
     <string name="oco_space_unpin">Ablösen</string>
