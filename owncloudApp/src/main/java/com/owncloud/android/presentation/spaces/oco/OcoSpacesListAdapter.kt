@@ -36,9 +36,12 @@ class OcoSpacesListAdapter(
         val binding = SpacesListItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         binding.root.filterTouchesWhenObscured = PreferenceUtils.shouldDisallowTouchesWithOtherVisibleWindows(parent.context)
         val horizontalMargin = parent.resources.getDimensionPixelSize(R.dimen.standard_half_margin)
+        val verticalMargin = parent.resources.getDimensionPixelSize(R.dimen.oco_spaces_margin_vertical)
         binding.root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             marginStart = horizontalMargin
             marginEnd = horizontalMargin
+            topMargin = verticalMargin
+            bottomMargin = verticalMargin
         }
         binding.spacesListItemImage.updateLayoutParams<ConstraintLayout.LayoutParams> {
             width = 0
