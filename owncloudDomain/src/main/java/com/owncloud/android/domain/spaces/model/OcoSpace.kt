@@ -27,4 +27,9 @@ data class OcoSpace(
     /** Remote path of the space folder as stored for [com.owncloud.android.domain.files.model.OCFile] folders (with trailing slash) */
     val folderRemotePath: String
         get() = if (path.endsWith("/")) path else "$path/"
+
+    companion object {
+        /** Folder in the user's home where the oco_spaces plugin places the folders of all spaces */
+        const val SPACES_FOLDER_REMOTE_PATH = "/Spaces/"
+    }
 }

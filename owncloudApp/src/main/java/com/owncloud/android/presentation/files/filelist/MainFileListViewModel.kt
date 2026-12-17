@@ -45,6 +45,7 @@ import com.owncloud.android.domain.files.usecases.GetFolderContentAsStreamUseCas
 import com.owncloud.android.domain.files.usecases.GetSharedByLinkForAccountAsStreamUseCase
 import com.owncloud.android.domain.files.usecases.SortFilesWithSyncInfoUseCase
 import com.owncloud.android.domain.spaces.model.OCSpace
+import com.owncloud.android.domain.spaces.model.OcoSpace
 import com.owncloud.android.domain.spaces.usecases.GetSpaceWithSpecialsByIdForAccountUseCase
 import com.owncloud.android.domain.utils.Event
 import com.owncloud.android.extensions.ViewModelExt.runUseCaseWithResult
@@ -103,6 +104,7 @@ class MainFileListViewModel(
     private val searchFilter: MutableStateFlow<String> = MutableStateFlow("")
     private val sortTypeAndOrder = MutableStateFlow(Pair(SortType.SORT_TYPE_BY_NAME, SortOrder.SORT_ORDER_ASCENDING))
     val space: MutableStateFlow<OCSpace?> = MutableStateFlow(null)
+    private val remotePathAlwaysFirst = MutableStateFlow<String?>(null)
     val appRegistryToCreateFiles: StateFlow<List<AppRegistryMimeType>> =
         getAppRegistryWhichAllowCreationAsStreamUseCase(
             GetAppRegistryWhichAllowCreationAsStreamUseCase.Params(
@@ -126,7 +128,7 @@ class MainFileListViewModel(
             currentFolderDisplayed,
             fileListOption,
             searchFilter,
-            sortTypeAndOrder,
+            sortTypeAndOrder.combine(remotePathAlwaysFirst) { sortTypeAndOrderValue, _ -> sortTypeAndOrderValue },
             space,
         ) { currentFolderDisplayed, fileListOption, searchFilter, sortTypeAndOrder, space ->
             composeFileListUiStateForThisParams(
@@ -205,9 +207,15 @@ class MainFileListViewModel(
             SortFilesWithSyncInfoUseCase.Params(
                 listOfFiles = filesWithSyncInfo,
                 sortType = SortTypeDomain.fromPreferences(sortTypeAndOrder.first.ordinal),
-                ascending = sortTypeAndOrder.second == SortOrder.SORT_ORDER_ASCENDING
+                ascending = sortTypeAndOrder.second == SortOrder.SORT_ORDER_ASCENDING,
+                remotePathAlwaysFirst = remotePathAlwaysFirst.value,
             )
         )
+
+    /** With the oco_spaces plugin, the folder of the spaces ([OcoSpace.SPACES_FOLDER_REMOTE_PATH]) is always listed first */
+    fun setOcoSpacesEnabled(enabled: Boolean) {
+        remotePathAlwaysFirst.value = if (enabled) OcoSpace.SPACES_FOLDER_REMOTE_PATH else null
+    }
 
     fun manageBrowseUp() {
         viewModelScope.launch(coroutinesDispatcherProvider.io) {

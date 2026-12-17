@@ -81,6 +81,7 @@ import com.owncloud.android.domain.files.model.OCFile.Companion.ROOT_PATH
 import com.owncloud.android.domain.files.model.OCFileSyncInfo
 import com.owncloud.android.domain.files.model.OCFileWithSyncInfo
 import com.owncloud.android.domain.spaces.model.OCSpace
+import com.owncloud.android.domain.spaces.model.OcoSpace
 import com.owncloud.android.domain.transfers.model.OCTransfer
 import com.owncloud.android.domain.transfers.model.TransferStatus
 import com.owncloud.android.domain.utils.Event
@@ -186,6 +187,9 @@ class MainFileListFragment : Fragment(),
     private var openInWebProviders: Map<String, Int> = hashMapOf()
 
     private var isMultiPersonal = false
+    private var isOcoSpacesEnabled = false
+    // Whether the folder of the oco spaces or one of its subfolders is displayed, then it cannot be shared from the toolbar
+    private var isOcoSpacesFolderDisplayed = false
 
     private var menu: Menu? = null
     private var checkedFiles: List<OCFile> = emptyList()
@@ -330,6 +334,8 @@ class MainFileListFragment : Fragment(),
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         isMultiPersonal = capabilityViewModel.checkMultiPersonal()
+        isOcoSpacesEnabled = capabilityViewModel.checkOcoSpaces()
+        mainFileListViewModel.setOcoSpacesEnabled(isOcoSpacesEnabled)
         initViews()
         subscribeToViewModels()
     }
@@ -340,14 +346,6 @@ class MainFileListFragment : Fragment(),
     }
 
     private fun updateConfigDependentSizes() {
-        // Spaces
-        // val cardSize = resources.getDimensionPixelSize(R.dimen.spaces_header_card_height)
-        // binding.spaceHeader.spaceHeaderCard.layoutParams.apply {
-        //     width = cardSize
-        //     height = cardSize
-        // }
-        // binding.spaceHeader.spaceHeaderCard.requestLayout()
-
         val iconSize = resources.getDimensionPixelSize(R.dimen.empty_icon_size)
         binding.emptyDataParent.listEmptyDatasetIcon.layoutParams.apply {
             width = iconSize
@@ -380,7 +378,7 @@ class MainFileListFragment : Fragment(),
             updateActionModeAfterTogglingSelected()
             true
         }
-        if (isPickingAFolder() || getCurrentSpace()?.isPersonal == false) {
+        if (isPickingAFolder() || getCurrentSpace()?.isPersonal == false || isOcoSpacesFolderDisplayed) {
             menu.findItem(R.id.action_share_current_folder)?.itemId?.let { menu.removeItem(it) }
         } else {
             menu.findItem(R.id.action_share_current_folder)?.setOnMenuItemClickListener {
@@ -414,7 +412,8 @@ class MainFileListFragment : Fragment(),
             layoutManager = layoutManager,
             isPickerMode = isPickingAFolder(),
             listener = this@MainFileListFragment,
-            isMultiPersonal = isMultiPersonal
+            isMultiPersonal = isMultiPersonal,
+            isOcoSpacesEnabled = isOcoSpacesEnabled
         )
 
         binding.recyclerViewMainFileList.adapter = fileListAdapter
@@ -974,35 +973,19 @@ class MainFileListFragment : Fragment(),
         collectLatestLifecycleFlow(mainFileListViewModel.fileListUiState) { fileListUiState ->
             if (fileListUiState !is MainFileListViewModel.FileListUiState.Success) return@collectLatestLifecycleFlow
 
+            // No share button in the toolbar inside the folder of the oco spaces and all its subfolders, only with the plugin enabled
+            val ocoSpacesFolderDisplayed = isOcoSpacesEnabled &&
+                    fileListUiState.folderToDisplay?.remotePath?.startsWith(OcoSpace.SPACES_FOLDER_REMOTE_PATH) == true
+            if (ocoSpacesFolderDisplayed != isOcoSpacesFolderDisplayed) {
+                isOcoSpacesFolderDisplayed = ocoSpacesFolderDisplayed
+                requireActivity().invalidateOptionsMenu()
+            }
+
             fileListAdapter.updateFileList(
                 filesToAdd = fileListUiState.folderContent,
                 fileListOption = fileListUiState.fileListOption,
             )
             showOrHideEmptyView(fileListUiState)
-
-            // Spaces
-            // binding.spaceHeader.root.apply {
-            //     if ((fileListUiState.space?.isProject == true || (fileListUiState.space?.isPersonal == true && isMultiPersonal)) &&
-            //         fileListUiState.folderToDisplay?.remotePath == ROOT_PATH && fileListUiState.fileListOption != FileListOption.AV_OFFLINE) {
-            //         isVisible = true
-            //         animate().translationY(0f).duration = 100
-            //     } else {
-            //         animate().translationY(-height.toFloat()).withEndAction { isVisible = false }
-            //     }
-            // }
-            //
-            // val spaceSpecialImage = fileListUiState.space?.getSpaceSpecialImage()
-            // if (spaceSpecialImage != null) {
-            //     binding.spaceHeader.spaceHeaderImage.load(
-            //         ThumbnailsRequester.getPreviewUriForSpaceSpecial(spaceSpecialImage),
-            //         ThumbnailsRequester.getCoilImageLoader()
-            //     ) {
-            //         placeholder(R.drawable.ic_spaces)
-            //         error(R.drawable.ic_spaces)
-            //     }
-            // }
-            // binding.spaceHeader.spaceHeaderName.text = fileListUiState.space?.name
-            // binding.spaceHeader.spaceHeaderSubtitle.text = fileListUiState.space?.description
 
             actionMode?.invalidate()
         }

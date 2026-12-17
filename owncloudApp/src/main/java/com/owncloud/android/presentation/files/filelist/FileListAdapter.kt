@@ -47,6 +47,7 @@ import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.domain.files.model.FileListOption
 import com.owncloud.android.domain.files.model.OCFileWithSyncInfo
 import com.owncloud.android.domain.files.model.OCFooterFile
+import com.owncloud.android.domain.spaces.model.OcoSpace
 import com.owncloud.android.presentation.authentication.AccountUtils
 import com.owncloud.android.utils.DisplayUtils
 import com.owncloud.android.utils.MimetypeIconUtil
@@ -58,6 +59,7 @@ class FileListAdapter(
     private val layoutManager: StaggeredGridLayoutManager,
     private val listener: FileListAdapterListener,
     private val isMultiPersonal: Boolean,
+    private val isOcoSpacesEnabled: Boolean = false,
 ) : SelectableAdapter<RecyclerView.ViewHolder>() {
 
     var files = mutableListOf<Any>()
@@ -252,7 +254,13 @@ class FileListAdapter(
             holder.itemView.findViewById<View>(R.id.file_list_constraint_layout)?.contentDescription =
                 buildFileListItemContentDescription(fileWithSyncInfo, isSelected(position))
 
-            if (file.isFolder) {
+            if (file.isFolder && isOcoSpacesEnabled && isSpacesFolderOrSpace(file.remotePath)) {
+                fileIcon.setImageDrawable(
+                    ContextCompat.getDrawable(context, R.drawable.ic_menu_space)?.mutate()?.apply {
+                        setTint(ContextCompat.getColor(context, R.color.oco_space_options_icon))
+                    }
+                )
+            } else if (file.isFolder) {
                 // Folder
                 fileIcon.setImageResource(R.drawable.ic_menu_archive)
             } else {
@@ -386,6 +394,17 @@ class FileListAdapter(
         }
 
         return generateFooterText(filesCount, foldersCount)
+    }
+
+    /**
+     * "/Spaces/" itself and the folders of the spaces directly in it ("/Spaces/Test/"),
+     * but not the folders inside a space ("/Spaces/Test/Folder/")
+     */
+    private fun isSpacesFolderOrSpace(folderRemotePath: String): Boolean {
+        if (folderRemotePath == OcoSpace.SPACES_FOLDER_REMOTE_PATH) return true
+        if (!folderRemotePath.startsWith(OcoSpace.SPACES_FOLDER_REMOTE_PATH)) return false
+        val pathInSpacesFolder = folderRemotePath.removePrefix(OcoSpace.SPACES_FOLDER_REMOTE_PATH).trimEnd('/')
+        return pathInSpacesFolder.isNotEmpty() && !pathInSpacesFolder.contains('/')
     }
 
     private fun setIconPinAccordingToFilesLocalState(localStateView: ImageView, fileWithSyncInfo: OCFileWithSyncInfo) {

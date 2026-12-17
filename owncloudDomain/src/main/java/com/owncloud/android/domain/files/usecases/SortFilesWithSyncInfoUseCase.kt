@@ -27,12 +27,16 @@ import java.util.Locale
 
 class SortFilesWithSyncInfoUseCase : BaseUseCase<List<OCFileWithSyncInfo>, SortFilesWithSyncInfoUseCase.Params>() {
 
-    override fun run(params: Params): List<OCFileWithSyncInfo> =
-        when (params.sortType) {
+    override fun run(params: Params): List<OCFileWithSyncInfo> {
+        val sortedFiles = when (params.sortType) {
             SortType.SORT_BY_NAME -> sortByName(params.listOfFiles, params.ascending)
             SortType.SORT_BY_SIZE -> sortBySize(params.listOfFiles, params.ascending)
             SortType.SORT_BY_DATE -> sortByDate(params.listOfFiles, params.ascending)
         }
+        return params.remotePathAlwaysFirst?.let { remotePathAlwaysFirst ->
+            sortedFiles.sortedByDescending { it.file.remotePath == remotePathAlwaysFirst }
+        } ?: sortedFiles
+    }
 
     private fun sortByName(listOfFiles: List<OCFileWithSyncInfo>, ascending: Boolean): List<OCFileWithSyncInfo> {
         val collator = Collator.getInstance(Locale.getDefault()).apply {
@@ -69,5 +73,6 @@ class SortFilesWithSyncInfoUseCase : BaseUseCase<List<OCFileWithSyncInfo>, SortF
         val listOfFiles: List<OCFileWithSyncInfo>,
         val sortType: SortType,
         val ascending: Boolean,
+        val remotePathAlwaysFirst: String? = null,
     )
 }
