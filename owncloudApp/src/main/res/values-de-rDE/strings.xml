@@ -714,6 +714,7 @@
     <string name="synchronizing_account">Konto wird synchronisiert.</string>
     <string name="spaces_sync_failed">Spaces konnten nicht aktualisiert werden.</string>
     <string name="oco_space_open_failed">Space konnte nicht geöffnet werden.</string>
+    <string name="content_description_space_pinned">Angeheftet</string>
 
     <!-- Scoped storage migration wizard -->
     <string name="scoped_storage_wizard_explanation">Es wurde(n) %1$s der Daten auf externem Speicher gefunden. Diese werden auf den sicheren Speicher auf dem Gerät verschoben. Verbleibende Dateien auf externem Speicher werden nach der Migration aufgeräumt, um Duplikaten und Sicherheitslücken vorzubeugen.</string>

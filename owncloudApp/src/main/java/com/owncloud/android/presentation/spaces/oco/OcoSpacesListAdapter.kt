@@ -57,6 +57,7 @@ class OcoSpacesListAdapter(
             spacesListItemDisabledLabel.visibility = View.GONE
             spacesThreeDotMenu.visibility = View.GONE
 
+            spacesListItemPinnedIcon.visibility = if (space.isPinned) View.VISIBLE else View.GONE
             spacesListItemName.text = space.name
             spacesListItemName.contentDescription = context.getString(R.string.content_description_space_name, space.name)
             spacesListItemSubtitle.text = space.description.orEmpty()
