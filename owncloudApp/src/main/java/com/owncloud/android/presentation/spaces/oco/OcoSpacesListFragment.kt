@@ -4,8 +4,10 @@
  */
 package com.owncloud.android.presentation.spaces.oco
 
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
@@ -13,9 +15,12 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.setFragmentResult
 import androidx.recyclerview.widget.GridLayoutManager
@@ -177,10 +182,15 @@ class OcoSpacesListFragment : Fragment(), SearchView.OnQueryTextListener {
         with(bottomSheetBinding) {
             closeBottomSheet.setOnClickListener { dialog.dismiss() }
             thumbnailBottomSheet.setImageResource(R.drawable.ic_menu_space)
+
+            val thumbnailPadding = resources.getDimensionPixelSize(R.dimen.standard_half_padding)
+            thumbnailBottomSheet.setPadding(thumbnailPadding, thumbnailPadding, thumbnailPadding, thumbnailPadding)
+            thumbnailBottomSheet.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.textColor))
             fileNameBottomSheet.text = space.name
             fileSizeBottomSheet.isVisible = false
             fileSeparatorBottomSheet.isVisible = false
             fileLastModBottomSheet.isVisible = false
+            centerSpaceOptionsHeader(this)
 
             val pinOptionView = BottomSheetFragmentItemView(requireContext()).apply {
                 itemIcon = ResourcesCompat.getDrawable(resources, if (space.isPinned) R.drawable.ic_space_unpin else R.drawable.ic_space_pin, null)
@@ -206,6 +216,29 @@ class OcoSpacesListFragment : Fragment(), SearchView.OnQueryTextListener {
         })
         dialog.setOnShowListener { bottomSheetBehavior.peekHeight = bottomSheetBinding.root.measuredHeight }
         dialog.show()
+    }
+
+    /**
+     * The file options layout aligns everything to the top, made for a file name with size and date below it.
+     * A space only shows its name, so the name row gets at least the height of the icon with the text centered,
+     * icon and close button are centered on that row, and the divider goes closely below it.
+     */
+    private fun centerSpaceOptionsHeader(bottomSheetBinding: FileOptionsBottomSheetFragmentBinding) {
+        with(bottomSheetBinding) {
+            fileNameBottomSheet.minHeight = resources.getDimensionPixelSize(R.dimen.file_icon_size_bottom_sheet)
+            fileNameBottomSheet.gravity = Gravity.CENTER_VERTICAL
+
+            listOf(thumbnailBottomSheet, closeBottomSheet).forEach { view ->
+                view.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                    topToTop = fileNameBottomSheet.id
+                    bottomToBottom = fileNameBottomSheet.id
+                }
+            }
+            divider.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                topToBottom = fileNameBottomSheet.id
+                topMargin = resources.getDimensionPixelSize(R.dimen.standard_half_margin)
+            }
+        }
     }
 
     private fun showOrHideEmptyView(isEmpty: Boolean) {
