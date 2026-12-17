@@ -184,7 +184,7 @@ class OcoSpacesListFragment : Fragment(), SearchView.OnQueryTextListener {
 
             val thumbnailPadding = resources.getDimensionPixelSize(R.dimen.standard_half_padding)
             thumbnailBottomSheet.setPadding(thumbnailPadding, thumbnailPadding, thumbnailPadding, thumbnailPadding)
-            thumbnailBottomSheet.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.textColor))
+            thumbnailBottomSheet.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.oco_space_options_icon))
             fileNameBottomSheet.text = space.name
             fileSizeBottomSheet.isVisible = false
             fileSeparatorBottomSheet.isVisible = false
