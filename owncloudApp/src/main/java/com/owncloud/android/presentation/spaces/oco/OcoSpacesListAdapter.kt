@@ -8,6 +8,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
@@ -39,14 +40,12 @@ class OcoSpacesListAdapter(
             marginStart = horizontalMargin
             marginEnd = horizontalMargin
         }
-        // The card width depends on the number of columns, so the image height follows the width
-        // instead of the fixed spaces_thumbnail_height, which would crop narrow cards too much.
-        binding.spacesListItemImage.addOnLayoutChangeListener { view, left, _, right, _, _, _, _, _ ->
-            val targetHeight = ((right - left) * IMAGE_HEIGHT_TO_WIDTH_RATIO).toInt()
-            if (targetHeight > 0 && view.layoutParams.height != targetHeight) {
-                view.post { view.updateLayoutParams { height = targetHeight } }
-            }
+        binding.spacesListItemImage.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            width = 0
+            height = 0
+            dimensionRatio = IMAGE_WIDTH_TO_HEIGHT_RATIO
         }
+        (binding.spacesListItemImage.parent as View).updateLayoutParams { height = ViewGroup.LayoutParams.WRAP_CONTENT }
         return OcoSpaceViewHolder(binding)
     }
 
@@ -105,6 +104,6 @@ class OcoSpacesListAdapter(
 
     companion object {
         // Same proportions as the former single-column card (about 300dp wide, 200dp high)
-        private const val IMAGE_HEIGHT_TO_WIDTH_RATIO = 2f / 3f
+        private const val IMAGE_WIDTH_TO_HEIGHT_RATIO = "H,3:2"
     }
 }

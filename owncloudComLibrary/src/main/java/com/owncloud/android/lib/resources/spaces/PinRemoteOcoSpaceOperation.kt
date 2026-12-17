@@ -12,6 +12,7 @@ import com.owncloud.android.lib.common.http.methods.nonwebdav.PutMethod
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.resources.spaces.GetRemoteOcoSpacesOperation.Companion.OCO_SPACES_API_PATH
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import timber.log.Timber
 import java.net.URL
@@ -32,7 +33,8 @@ class PinRemoteOcoSpaceOperation(
                 .toString()
         )
 
-        val method: HttpBaseMethod = if (pin) PutMethod(requestUrl, ByteArray(0).toRequestBody()) else DeleteMethod(requestUrl)
+        val method: HttpBaseMethod =
+            if (pin) PutMethod(requestUrl, "{}".toRequestBody(HttpConstants.CONTENT_TYPE_JSON.toMediaType())) else DeleteMethod(requestUrl)
         method.apply {
             addRequestHeader(OCS_API_HEADER, OCS_API_HEADER_VALUE)
             addRequestHeader(ACCEPT_HEADER, HttpConstants.CONTENT_TYPE_JSON)
