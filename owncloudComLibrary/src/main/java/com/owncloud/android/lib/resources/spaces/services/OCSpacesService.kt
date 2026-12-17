@@ -32,6 +32,7 @@ import com.owncloud.android.lib.resources.spaces.EnableRemoteSpaceOperation
 import com.owncloud.android.lib.resources.spaces.GetRemoteOcoSpacesOperation
 import com.owncloud.android.lib.resources.spaces.GetRemoteSpacePermissionsOperation
 import com.owncloud.android.lib.resources.spaces.GetRemoteSpacesOperation
+import com.owncloud.android.lib.resources.spaces.PinRemoteOcoSpaceOperation
 import com.owncloud.android.lib.resources.spaces.responses.OcoSpacesResponse
 import com.owncloud.android.lib.resources.spaces.responses.SpacePermissionsResponse
 import com.owncloud.android.lib.resources.spaces.responses.SpaceResponse
@@ -39,6 +40,9 @@ import com.owncloud.android.lib.resources.spaces.responses.SpaceResponse
 class OCSpacesService(override val client: OwnCloudClient) : SpacesService {
     override fun getOcoSpaces(): RemoteOperationResult<OcoSpacesResponse> =
         GetRemoteOcoSpacesOperation().execute(client)
+
+    override fun pinOcoSpace(spaceId: Long, pin: Boolean): RemoteOperationResult<Unit> =
+        PinRemoteOcoSpaceOperation(spaceId, pin).execute(client)
 
     override fun getSpaces(): RemoteOperationResult<List<SpaceResponse>> =
         GetRemoteSpacesOperation().execute(client)

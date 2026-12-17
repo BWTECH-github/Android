@@ -54,6 +54,10 @@ class OCRemoteSpacesDataSource(
         return ocoSpacesResponse.spaces.orEmpty().map { it.toModel(accountName) }
     }
 
+    override fun pinOcoSpace(accountName: String, spaceId: Long, pin: Boolean) {
+        executeRemoteOperation { clientManager.getSpacesService(accountName).pinOcoSpace(spaceId, pin) }
+    }
+
     override fun refreshSpacesForAccount(accountName: String, userId: String, userGroups: List<String>): List<OCSpace> {
         val spacesResponse = executeRemoteOperation {
             clientManager.getSpacesService(accountName).getSpaces()

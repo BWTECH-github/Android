@@ -42,6 +42,9 @@ class OCSpacesRepository(
     override fun getOcoSpaces(accountName: String): List<OcoSpace> =
         remoteSpacesDataSource.getOcoSpaces(accountName)
 
+    override fun pinOcoSpace(accountName: String, spaceId: Long, pin: Boolean) =
+        remoteSpacesDataSource.pinOcoSpace(accountName, spaceId, pin)
+
     override fun refreshSpacesForAccount(accountName: String, userId: String, userGroups: List<String>) {
         remoteSpacesDataSource.refreshSpacesForAccount(accountName, userId, userGroups).also { listOfSpaces ->
             localSpacesDataSource.saveSpacesForAccount(listOfSpaces)

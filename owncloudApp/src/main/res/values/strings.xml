@@ -726,6 +726,10 @@
     <string name="oco_spaces_sort_newest_first">Newest first</string>
     <string name="oco_spaces_sort_alphabetical">Alphabetical</string>
     <string name="oco_spaces_sort_content_description">Sorting: %1$s. Tap to change</string>
+    <string name="oco_space_pin">Pin</string>
+    <string name="oco_space_unpin">Unpin</string>
+    <string name="oco_space_pin_failed">Space could not be pinned</string>
+    <string name="oco_space_unpin_failed">Space could not be unpinned</string>
 
     <!-- Scoped storage migration wizard -->
     <string name="scoped_storage_wizard_explanation">Found %1$s of data on your external storage. It will be moved to the safe storage on your device. Remaining files will be cleaned from your external storage after the migration to avoid duplicates and vulnerability.</string>

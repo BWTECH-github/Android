@@ -22,9 +22,11 @@ import com.owncloud.android.utils.PreferenceUtils
 
 /**
  * Shows every oco space as rounded card: image on top, name and description below.
+ * A long press opens the options of the space (pin/unpin).
  */
 class OcoSpacesListAdapter(
     private val onSpaceClick: (OcoSpace) -> Unit,
+    private val onSpaceLongClick: (OcoSpace) -> Unit,
 ) : RecyclerView.Adapter<OcoSpacesListAdapter.OcoSpaceViewHolder>() {
 
     private val spacesList = mutableListOf<OcoSpace>()
@@ -53,6 +55,10 @@ class OcoSpacesListAdapter(
         val context = holder.itemView.context
         holder.binding.apply {
             spacesListItemCard.setOnClickListener { onSpaceClick(space) }
+            spacesListItemCard.setOnLongClickListener {
+                onSpaceLongClick(space)
+                true
+            }
             spacesListItemCard.setAccessibilityRole(className = Button::class.java)
             spacesListItemDisabledLabel.visibility = View.GONE
             spacesThreeDotMenu.visibility = View.GONE

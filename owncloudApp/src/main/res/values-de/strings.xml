@@ -711,6 +711,10 @@
     <string name="oco_spaces_sort_newest_first">Neueste zuerst</string>
     <string name="oco_spaces_sort_alphabetical">Alphabetisch</string>
     <string name="oco_spaces_sort_content_description">Sortierung: %1$s. Tippen zum Ändern</string>
+    <string name="oco_space_pin">Anheften</string>
+    <string name="oco_space_unpin">Ablösen</string>
+    <string name="oco_space_pin_failed">Space konnte nicht angeheftet werden.</string>
+    <string name="oco_space_unpin_failed">Space konnte nicht abgelöst werden.</string>
 
     <!-- Scoped storage migration wizard -->
     <string name="scoped_storage_wizard_explanation">Es wurde(n) %1$s der Daten auf externem Speicher gefunden. Diese werden auf den sicheren Speicher auf dem Gerät verschoben. Verbleibende Dateien auf externem Speicher werden nach der Migration aufgeräumt, um Duplikate und Sicherheitslücken vorzubeugen.</string>

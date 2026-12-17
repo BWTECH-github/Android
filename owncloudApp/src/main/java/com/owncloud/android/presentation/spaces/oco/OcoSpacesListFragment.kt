@@ -13,20 +13,26 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.SearchView
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.setFragmentResult
 import androidx.recyclerview.widget.GridLayoutManager
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.owncloud.android.R
+import com.owncloud.android.databinding.FileOptionsBottomSheetFragmentBinding
 import com.owncloud.android.databinding.SpacesListFragmentBinding
 import com.owncloud.android.domain.files.model.FileListOption
+import com.owncloud.android.domain.spaces.model.OcoSpace
 import com.owncloud.android.extensions.collectLatestLifecycleFlow
 import com.owncloud.android.extensions.showErrorInSnackbar
 import com.owncloud.android.extensions.showMessageInSnackbar
 import com.owncloud.android.extensions.toDrawableRes
 import com.owncloud.android.extensions.toSubtitleStringRes
 import com.owncloud.android.extensions.toTitleStringRes
+import com.owncloud.android.presentation.common.BottomSheetFragmentItemView
 import com.owncloud.android.presentation.common.UIResult
 import com.owncloud.android.presentation.spaces.SpacesListFragment.Companion.BUNDLE_KEY_CLICK_SPACE
 import com.owncloud.android.presentation.spaces.SpacesListFragment.Companion.REQUEST_KEY_CLICK_SPACE
@@ -72,7 +78,10 @@ class OcoSpacesListFragment : Fragment(), SearchView.OnQueryTextListener {
     private fun initViews() {
         setHasOptionsMenu(true)
         setSpacesLayout(resources.configuration)
-        ocoSpacesListAdapter = OcoSpacesListAdapter(onSpaceClick = { ocoSpacesListViewModel.openSpace(it) })
+        ocoSpacesListAdapter = OcoSpacesListAdapter(
+            onSpaceClick = { ocoSpacesListViewModel.openSpace(it) },
+            onSpaceLongClick = { showSpaceOptionsBottomSheet(it) },
+        )
         binding.recyclerSpacesList.adapter = ocoSpacesListAdapter
         binding.fabCreateSpace.isVisible = false
 
@@ -143,6 +152,60 @@ class OcoSpacesListFragment : Fragment(), SearchView.OnQueryTextListener {
                 }
             }
         }
+
+        collectLatestLifecycleFlow(ocoSpacesListViewModel.pinSpaceFlow) { event ->
+            event.getContentIfNotHandled()?.let { uiResult ->
+                binding.syncProgressBar.isVisible = uiResult is UIResult.Loading
+                binding.syncProgressBar.isIndeterminate = uiResult is UIResult.Loading
+                if (uiResult is UIResult.Error) {
+                    val errorMessage = if (uiResult.data == false) R.string.oco_space_unpin_failed else R.string.oco_space_pin_failed
+                    uiResult.error?.let { showErrorInSnackbar(errorMessage, it) } ?: showMessageInSnackbar(getString(errorMessage))
+                }
+            }
+        }
+    }
+
+    /**
+     * Options of a space on long press, in the same bottom sheet as the options of a file.
+     * The only option is to pin or unpin the space, depending on its current state.
+     */
+    private fun showSpaceOptionsBottomSheet(space: OcoSpace) {
+        val bottomSheetBinding = FileOptionsBottomSheetFragmentBinding.inflate(layoutInflater)
+        val dialog = BottomSheetDialog(requireContext())
+        dialog.setContentView(bottomSheetBinding.root)
+
+        with(bottomSheetBinding) {
+            closeBottomSheet.setOnClickListener { dialog.dismiss() }
+            thumbnailBottomSheet.setImageResource(R.drawable.ic_menu_space)
+            fileNameBottomSheet.text = space.name
+            fileSizeBottomSheet.isVisible = false
+            fileSeparatorBottomSheet.isVisible = false
+            fileLastModBottomSheet.isVisible = false
+
+            val pinOptionView = BottomSheetFragmentItemView(requireContext()).apply {
+                itemIcon = ResourcesCompat.getDrawable(resources, if (space.isPinned) R.drawable.ic_space_unpin else R.drawable.ic_space_pin, null)
+                title = getString(if (space.isPinned) R.string.oco_space_unpin else R.string.oco_space_pin)
+                setOnClickListener {
+                    dialog.dismiss()
+                    ocoSpacesListViewModel.setSpacePinned(space, pin = !space.isPinned)
+                }
+            }
+            fileOptionsBottomSheetLayout.addView(pinOptionView)
+        }
+
+        val bottomSheetBehavior = BottomSheetBehavior.from(bottomSheetBinding.root.parent as View)
+        // Same as for files: the sheet can only be closed, not dragged to another height
+        bottomSheetBehavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
+            override fun onStateChanged(bottomSheet: View, newState: Int) {
+                if (newState == BottomSheetBehavior.STATE_DRAGGING) {
+                    bottomSheetBehavior.state = BottomSheetBehavior.STATE_EXPANDED
+                }
+            }
+
+            override fun onSlide(bottomSheet: View, slideOffset: Float) {}
+        })
+        dialog.setOnShowListener { bottomSheetBehavior.peekHeight = bottomSheetBinding.root.measuredHeight }
+        dialog.show()
     }
 
     private fun showOrHideEmptyView(isEmpty: Boolean) {

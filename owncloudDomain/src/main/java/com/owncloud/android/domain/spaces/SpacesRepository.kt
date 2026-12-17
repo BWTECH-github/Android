@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface SpacesRepository {
     fun getOcoSpaces(accountName: String): List<OcoSpace>
+    fun pinOcoSpace(accountName: String, spaceId: Long, pin: Boolean)
     fun refreshSpacesForAccount(accountName: String, userId: String, userGroups: List<String>)
     fun getSpacesFromEveryAccountAsStream(): Flow<List<OCSpace>>
     fun getSpacesByDriveTypeWithSpecialsForAccountAsFlow(accountName: String, filterDriveTypes: Set<String>): Flow<List<OCSpace>>

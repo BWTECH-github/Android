@@ -30,6 +30,7 @@ import com.owncloud.android.lib.resources.spaces.responses.SpaceResponse
 
 interface SpacesService : Service {
     fun getOcoSpaces(): RemoteOperationResult<OcoSpacesResponse>
+    fun pinOcoSpace(spaceId: Long, pin: Boolean): RemoteOperationResult<Unit>
     fun getSpaces(): RemoteOperationResult<List<SpaceResponse>>
     fun createSpace(spaceName: String, spaceSubtitle: String, spaceQuota: Long): RemoteOperationResult<SpaceResponse>
     fun getSpacePermissions(spaceId: String): RemoteOperationResult<SpacePermissionsResponse>

@@ -13,6 +13,7 @@ import com.owncloud.android.domain.files.usecases.GetFileByRemotePathUseCase
 import com.owncloud.android.domain.spaces.model.OcoSpace
 import com.owncloud.android.domain.spaces.usecases.GetOcoSpacesAsyncUseCase
 import com.owncloud.android.domain.spaces.usecases.GetPersonalSpaceForAccountUseCase
+import com.owncloud.android.domain.spaces.usecases.PinOcoSpaceUseCase
 import com.owncloud.android.domain.utils.Event
 import com.owncloud.android.presentation.common.UIResult
 import com.owncloud.android.providers.CoroutinesDispatcherProvider
@@ -30,6 +31,7 @@ import timber.log.Timber
  */
 class OcoSpacesListViewModel(
     private val getOcoSpacesAsyncUseCase: GetOcoSpacesAsyncUseCase,
+    private val pinOcoSpaceUseCase: PinOcoSpaceUseCase,
     private val getPersonalSpaceForAccountUseCase: GetPersonalSpaceForAccountUseCase,
     private val getFileByRemotePathUseCase: GetFileByRemotePathUseCase,
     private val synchronizeFolderUseCase: SynchronizeFolderUseCase,
@@ -42,6 +44,9 @@ class OcoSpacesListViewModel(
 
     private val _openSpaceFlow = MutableSharedFlow<Event<UIResult<OCFile>>>()
     val openSpaceFlow: SharedFlow<Event<UIResult<OCFile>>> = _openSpaceFlow
+
+    private val _pinSpaceFlow = MutableSharedFlow<Event<UIResult<Boolean>>>()
+    val pinSpaceFlow: SharedFlow<Event<UIResult<Boolean>>> = _pinSpaceFlow
 
     init {
         refreshSpacesFromServer()
@@ -63,6 +68,25 @@ class OcoSpacesListViewModel(
 
     fun updateSortType(newSortType: OcoSpacesSortType) {
         _spacesList.update { it.copy(sortType = newSortType) }
+    }
+
+    /** Pins or unpins [ocoSpace] on the server and, on success, updates it in the list (pinned spaces are listed first) */
+    fun setSpacePinned(ocoSpace: OcoSpace, pin: Boolean) {
+        viewModelScope.launch(coroutinesDispatcherProvider.io) {
+            _pinSpaceFlow.emit(Event(UIResult.Loading()))
+            when (val result = pinOcoSpaceUseCase(PinOcoSpaceUseCase.Params(accountName, ocoSpace.id, pin))) {
+                is UseCaseResult.Success -> {
+                    _spacesList.update { uiState ->
+                        uiState.copy(spaces = uiState.spaces.map { space -> if (space.id == ocoSpace.id) space.copy(isPinned = pin) else space })
+                    }
+                    _pinSpaceFlow.emit(Event(UIResult.Success(pin)))
+                }
+                is UseCaseResult.Error -> {
+                    Timber.e(result.throwable, "Could not ${if (pin) "pin" else "unpin"} space ${ocoSpace.name}")
+                    _pinSpaceFlow.emit(Event(UIResult.Error(result.throwable, pin)))
+                }
+            }
+        }
     }
 
     /**
