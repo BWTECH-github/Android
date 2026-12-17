@@ -111,5 +111,5 @@ val viewModelModule = module {
             accountName,
             showPersonalSpace)
     }
-    viewModel { (accountName: String) -> OcoSpacesListViewModel(get(), get(), get(), get(), get(), get(), accountName) }
+    viewModel { (accountName: String) -> OcoSpacesListViewModel(get(), get(), get(), get(), get(), get(), get(), accountName) }
 }

@@ -6,6 +6,7 @@ package com.owncloud.android.presentation.spaces.oco
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.owncloud.android.data.providers.SharedPreferencesProvider
 import com.owncloud.android.domain.UseCaseResult
 import com.owncloud.android.domain.files.model.OCFile
 import com.owncloud.android.domain.files.model.OCFile.Companion.ROOT_PATH
@@ -38,10 +39,18 @@ class OcoSpacesListViewModel(
     private val getFileByRemotePathUseCase: GetFileByRemotePathUseCase,
     private val synchronizeFolderUseCase: SynchronizeFolderUseCase,
     private val coroutinesDispatcherProvider: CoroutinesDispatcherProvider,
+    private val sharedPreferencesProvider: SharedPreferencesProvider,
     private val accountName: String,
 ) : ViewModel() {
 
-    private val _spacesList = MutableStateFlow(OcoSpacesListUiState())
+    private val _spacesList = MutableStateFlow(
+        OcoSpacesListUiState(
+            sortType = SortType.entries.getOrNull(sharedPreferencesProvider.getInt(PREF_OCO_SPACES_SORT_TYPE, DEFAULT_SORT_TYPE.ordinal))
+                ?: DEFAULT_SORT_TYPE,
+            sortOrder = SortOrder.entries.getOrNull(sharedPreferencesProvider.getInt(PREF_OCO_SPACES_SORT_ORDER, DEFAULT_SORT_ORDER.ordinal))
+                ?: DEFAULT_SORT_ORDER,
+        )
+    )
     val spacesList: StateFlow<OcoSpacesListUiState> = _spacesList
 
     private val _openSpaceFlow = MutableSharedFlow<Event<UIResult<OCFile>>>()
@@ -56,7 +65,7 @@ class OcoSpacesListViewModel(
 
     fun refreshSpacesFromServer() {
         viewModelScope.launch(coroutinesDispatcherProvider.io) {
-            _spacesList.update { it.copy(refreshing = true, sortType = DEFAULT_SORT_TYPE, sortOrder = DEFAULT_SORT_ORDER) }
+            _spacesList.update { it.copy(refreshing = true) }
             when (val result = getOcoSpacesAsyncUseCase(GetOcoSpacesAsyncUseCase.Params(accountName))) {
                 is UseCaseResult.Success -> _spacesList.update { it.copy(spaces = result.data, refreshing = false, error = null) }
                 is UseCaseResult.Error -> _spacesList.update { it.copy(refreshing = false, error = result.throwable) }
@@ -71,6 +80,8 @@ class OcoSpacesListViewModel(
     fun updateSortType(newSortType: SortType) {
         _spacesList.update {
             val newSortOrder = if (newSortType == it.sortType) it.sortOrder.getOppositeSortOrder() else it.sortOrder
+            sharedPreferencesProvider.putInt(PREF_OCO_SPACES_SORT_TYPE, newSortType.ordinal)
+            sharedPreferencesProvider.putInt(PREF_OCO_SPACES_SORT_ORDER, newSortOrder.ordinal)
             it.copy(sortType = newSortType, sortOrder = newSortOrder)
         }
     }
@@ -180,5 +191,8 @@ class OcoSpacesListViewModel(
         // Newest spaces first
         private val DEFAULT_SORT_TYPE = SortType.SORT_TYPE_BY_DATE
         private val DEFAULT_SORT_ORDER = SortOrder.SORT_ORDER_DESCENDING
+
+        private const val PREF_OCO_SPACES_SORT_TYPE = "PREF_OCO_SPACES_SORT_TYPE"
+        private const val PREF_OCO_SPACES_SORT_ORDER = "PREF_OCO_SPACES_SORT_ORDER"
     }
 }
