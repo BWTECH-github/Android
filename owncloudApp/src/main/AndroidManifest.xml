@@ -246,7 +246,8 @@
             android:exported="true"
             android:label="@string/login_label"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.ownCloud.Toolbar">
+            android:theme="@style/Theme.ownCloud.Toolbar"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 

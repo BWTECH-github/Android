@@ -36,6 +36,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
 import android.view.View.INVISIBLE
@@ -43,6 +44,8 @@ import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.appcompat.app.AppCompatActivity
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.owncloud.android.BuildConfig
@@ -145,6 +148,7 @@ class LoginActivity : AppCompatActivity(), SslUntrustedCertDialog.OnSslUntrusted
         binding = AccountSetupBinding.inflate(layoutInflater)
         val view = binding.root
         setContentView(view)
+        keepFocusedInputAboveKeyboard()
 
         if (loginAction != ACTION_CREATE) {
             binding.accountUsername.isEnabled = false
@@ -817,6 +821,33 @@ class LoginActivity : AppCompatActivity(), SslUntrustedCertDialog.OnSslUntrusted
     private fun updateCenteredRefreshButtonVisibility(shouldBeVisible: Boolean) {
         if (!contextProvider.getBoolean(R.bool.show_server_url_input)) {
             binding.centeredRefreshButton.isVisible = shouldBeVisible
+        }
+    }
+
+    /**
+     * The app targets SDK 36, so on Android 15+ the window is laid out edge-to-edge and the system no longer shrinks it
+     * when the keyboard opens (windowSoftInputMode="adjustResize" alone has no effect). Without this, the username and
+     * password fields can end up below the keyboard. The ScrollView is padded by the keyboard (or system bars) height,
+     * so all the content can be scrolled above it, and the focused field is scrolled into view whenever that changes.
+     */
+    private fun keepFocusedInputAboveKeyboard() {
+        val scrollView = binding.scroll
+        val initialBottom = scrollView.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(scrollView) { view, windowInsets ->
+            val bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
+            val newBottom = initialBottom + maxOf(bars.bottom, ime.bottom)
+            if (view.paddingBottom != newBottom) {
+                view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, newBottom)
+                if (windowInsets.isVisible(WindowInsetsCompat.Type.ime())) {
+                    view.post {
+                        currentFocus?.let { focused ->
+                            focused.requestRectangleOnScreen(Rect(0, 0, focused.width, focused.height), false)
+                        }
+                    }
+                }
+            }
+            windowInsets
         }
     }
 
