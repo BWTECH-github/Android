@@ -43,7 +43,6 @@
 
     <!-- Multiselect backgrounds -->
     <color name="selected_item_background">#686868</color>
-    <color name="oco_spaces_search_background_color">#3A3A3A</color>
 
     <!-- Warning message background -->
     <color name="warning_background_color">#3A3A3A</color>

@@ -35,6 +35,17 @@
         android:layout_height="match_parent"
         tools:context=".presentation.spaces.SpacesListFragment">
 
+        <!-- Sorting as in the file list, only shown for oco spaces -->
+        <com.owncloud.android.presentation.files.SortOptionsView
+            android:id="@+id/oco_spaces_sort_options"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:visibility="visible" />
+
         <ProgressBar
             android:id="@+id/sync_progress_bar"
             style="@style/Widget.ownCloud.TopProgressBar"
@@ -44,31 +55,18 @@
             android:indeterminate="false"
             android:indeterminateOnly="false"
             android:visibility="gone"
-            fab:layout_constraintTop_toTopOf="parent" />
-
-        <!-- Only shown for oco spaces (ownCloud 10) -->
-        <include
-            android:id="@+id/oco_spaces_header"
-            layout="@layout/oco_spaces_list_header"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/file_list_progress_bar_height"
-            android:visibility="gone"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:visibility="visible" />
+            fab:layout_constraintTop_toBottomOf="@id/oco_spaces_sort_options" />
 
         <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
             android:id="@+id/swipe_refresh_spaces_list"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            app:layout_goneMarginTop="@dimen/file_list_progress_bar_height"
+            android:layout_marginTop="@dimen/file_list_progress_bar_height"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintRight_toRightOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/oco_spaces_header">
+            app:layout_constraintTop_toBottomOf="@id/oco_spaces_sort_options">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/recycler_spaces_list"
@@ -90,7 +88,7 @@
             android:layout_gravity="center"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/oco_spaces_header" />
+            app:layout_constraintTop_toBottomOf="@id/oco_spaces_sort_options" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

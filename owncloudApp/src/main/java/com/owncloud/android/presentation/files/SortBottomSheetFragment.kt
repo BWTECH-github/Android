@@ -22,6 +22,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.owncloud.android.databinding.SortBottomSheetFragmentBinding
@@ -66,6 +67,7 @@ class SortBottomSheetFragment : BottomSheetDialogFragment() {
         binding.sortByName.setOnClickListener { onSortClick(SortType.SORT_TYPE_BY_NAME) }
         binding.sortBySize.setOnClickListener { onSortClick(SortType.SORT_TYPE_BY_SIZE) }
         binding.sortByDate.setOnClickListener { onSortClick(SortType.SORT_TYPE_BY_DATE) }
+        binding.sortBySize.isVisible = arguments?.getBoolean(ARG_SHOW_SORT_BY_SIZE, true) ?: true
     }
 
     override fun onDestroyView() {
@@ -94,14 +96,19 @@ class SortBottomSheetFragment : BottomSheetDialogFragment() {
         const val TAG = "SortBottomSheetFragment"
         const val ARG_SORT_TYPE = "ARG_SORT_TYPE"
         const val ARG_SORT_ORDER = "ARG_SORT_ORDER"
+        const val ARG_SHOW_SORT_BY_SIZE = "ARG_SHOW_SORT_BY_SIZE"
 
+        /** [showSortBySize] false hides the option to sort by size, e.g. for oco spaces, which have no size */
+        @JvmOverloads
         fun newInstance(
             sortType: SortType,
-            sortOrder: SortOrder
+            sortOrder: SortOrder,
+            showSortBySize: Boolean = true,
         ): SortBottomSheetFragment {
             val args = Bundle().apply {
                 putParcelable(ARG_SORT_TYPE, sortType)
                 putParcelable(ARG_SORT_ORDER, sortOrder)
+                putBoolean(ARG_SHOW_SORT_BY_SIZE, showSortBySize)
             }
             return SortBottomSheetFragment().apply { arguments = args }
         }

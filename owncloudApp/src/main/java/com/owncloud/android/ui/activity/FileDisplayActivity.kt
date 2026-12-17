@@ -180,8 +180,6 @@ class FileDisplayActivity : FileActivity(),
     private var syncInProgress = false
 
     var fileListOption = FileListOption.ALL_FILES
-
-    private var isOcoSpacesListShown = false
     private var waitingToSend: OCFile? = null
     private var waitingToOpen: OCFile? = null
 
@@ -421,10 +419,10 @@ class FileDisplayActivity : FileActivity(),
         val accountName = com.owncloud.android.presentation.authentication.AccountUtils.getCurrentOwnCloudAccount(applicationContext).name
         val capabilityViewModel: CapabilityViewModel = getViewModel { parametersOf(accountName) }
         // ownCloud 10 with the oco_spaces plugin has its own spaces API, oCIS uses the graph API
-        isOcoSpacesListShown = capabilityViewModel.checkOcoSpaces()
-        val listOfSpaces = if (isOcoSpacesListShown) {
-            // Has its own search field above the list instead of the toolbar search
-            OcoSpacesListFragment.newInstance(accountName = accountName)
+        val listOfSpaces = if (capabilityViewModel.checkOcoSpaces()) {
+            OcoSpacesListFragment.newInstance(accountName = accountName).apply {
+                setSearchListener(findViewById(R.id.root_toolbar_search_view))
+            }
         } else {
             SpacesListFragment.newInstance(
                 showPersonalSpace = false,
@@ -1000,9 +998,7 @@ class FileDisplayActivity : FileActivity(),
                     FileListOption.FAVORITE -> getString(R.string.bottom_nav_favorites)
                 }
             setTitle(title)
-            // The oco spaces list has its own search field, so no second one in the toolbar
-            val isSearchEnabled = !(fileListOption == FileListOption.SPACES_LIST && isOcoSpacesListShown)
-            setupRootToolbar(title = title, isSearchEnabled = isSearchEnabled, isAvatarRequested = false)
+            setupRootToolbar(title = title, isSearchEnabled = true, isAvatarRequested = false)
         } else if ((space?.isProject == true || (space?.isPersonal == true && isMultiPersonal)) && chosenFile.remotePath == OCFile.ROOT_PATH) {
             updateStandardToolbar(title = space.name, displayHomeAsUpEnabled = true, homeButtonEnabled = true)
         } else {

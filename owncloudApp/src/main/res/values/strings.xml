@@ -723,9 +723,6 @@
     <string name="spaces_sync_failed">Spaces could not be refreshed</string>
     <string name="oco_space_open_failed">Space could not be opened</string>
     <string name="content_description_space_pinned">Pinned</string>
-    <string name="oco_spaces_sort_newest_first">Newest first</string>
-    <string name="oco_spaces_sort_alphabetical">Alphabetical</string>
-    <string name="oco_spaces_sort_content_description">Sorting: %1$s. Tap to change</string>
     <string name="oco_space_pin">Pin</string>
     <string name="oco_space_unpin">Unpin</string>
     <string name="oco_space_pin_failed">Space could not be pinned</string>

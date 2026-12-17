@@ -16,6 +16,8 @@ import com.owncloud.android.domain.spaces.usecases.GetPersonalSpaceForAccountUse
 import com.owncloud.android.domain.spaces.usecases.PinOcoSpaceUseCase
 import com.owncloud.android.domain.utils.Event
 import com.owncloud.android.presentation.common.UIResult
+import com.owncloud.android.presentation.files.SortOrder
+import com.owncloud.android.presentation.files.SortType
 import com.owncloud.android.providers.CoroutinesDispatcherProvider
 import com.owncloud.android.usecases.synchronization.SynchronizeFolderUseCase
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -54,7 +56,7 @@ class OcoSpacesListViewModel(
 
     fun refreshSpacesFromServer() {
         viewModelScope.launch(coroutinesDispatcherProvider.io) {
-            _spacesList.update { it.copy(refreshing = true, sortType = OcoSpacesSortType.DEFAULT) }
+            _spacesList.update { it.copy(refreshing = true, sortType = DEFAULT_SORT_TYPE, sortOrder = DEFAULT_SORT_ORDER) }
             when (val result = getOcoSpacesAsyncUseCase(GetOcoSpacesAsyncUseCase.Params(accountName))) {
                 is UseCaseResult.Success -> _spacesList.update { it.copy(spaces = result.data, refreshing = false, error = null) }
                 is UseCaseResult.Error -> _spacesList.update { it.copy(refreshing = false, error = result.throwable) }
@@ -66,8 +68,11 @@ class OcoSpacesListViewModel(
         _spacesList.update { it.copy(searchFilter = newSearchFilter) }
     }
 
-    fun updateSortType(newSortType: OcoSpacesSortType) {
-        _spacesList.update { it.copy(sortType = newSortType) }
+    fun updateSortType(newSortType: SortType) {
+        _spacesList.update {
+            val newSortOrder = if (newSortType == it.sortType) it.sortOrder.getOppositeSortOrder() else it.sortOrder
+            it.copy(sortType = newSortType, sortOrder = newSortOrder)
+        }
     }
 
     /** Pins or unpins [ocoSpace] on the server and, on success, updates it in the list (pinned spaces are listed first) */
@@ -145,30 +150,35 @@ class OcoSpacesListViewModel(
         val refreshing: Boolean = false,
         val error: Throwable? = null,
         val searchFilter: String = "",
-        val sortType: OcoSpacesSortType = OcoSpacesSortType.DEFAULT,
+        val sortType: SortType = DEFAULT_SORT_TYPE,
+        val sortOrder: SortOrder = DEFAULT_SORT_ORDER,
     ) {
-        /** Spaces matching [searchFilter] in name or description, pinned ones first, then by [sortType] */
+        /** Spaces matching [searchFilter] in name or description, pinned ones first, then by [sortType] and [sortOrder] */
         val filteredSpaces: List<OcoSpace>
             get() {
                 val query = searchFilter.trim()
                 val matchingSpaces = if (query.isEmpty()) spaces else spaces.filter { space ->
                     space.name.contains(query, ignoreCase = true) || space.description?.contains(query, ignoreCase = true) == true
                 }
-                return matchingSpaces.sortedWith(compareBy<OcoSpace> { space -> !space.isPinned }.then(sortType.comparator))
+                return matchingSpaces.sortedWith(compareBy<OcoSpace> { space -> !space.isPinned }.then(spacesComparator()))
             }
+
+        private fun spacesComparator(): Comparator<OcoSpace> {
+            val ascending: Comparator<OcoSpace> = when (sortType) {
+                // Spaces have no size, the bottom sheet does not offer it: sorted by name then
+                SortType.SORT_TYPE_BY_NAME, SortType.SORT_TYPE_BY_SIZE ->
+                    compareBy<OcoSpace, String>(String.CASE_INSENSITIVE_ORDER) { space -> space.name }.thenBy { space -> space.id }
+                // Spaces without creation date count as oldest, the id keeps the creation order among equal dates
+                SortType.SORT_TYPE_BY_DATE ->
+                    compareBy<OcoSpace> { space -> space.createdAt ?: Long.MIN_VALUE }.thenBy { space -> space.id }
+            }
+            return if (sortOrder == SortOrder.SORT_ORDER_ASCENDING) ascending else ascending.reversed()
+        }
     }
 
-    enum class OcoSpacesSortType(val comparator: Comparator<OcoSpace>) {
-        // Spaces without creation date go last, the id keeps the creation order among them
-        NEWEST_FIRST(
-            compareByDescending<OcoSpace> { space -> space.createdAt ?: Long.MIN_VALUE }.thenByDescending { space -> space.id }
-        ),
-        ALPHABETICAL(
-            compareBy<OcoSpace, String>(String.CASE_INSENSITIVE_ORDER) { space -> space.name }.thenBy { space -> space.id }
-        );
-
-        companion object {
-            val DEFAULT = NEWEST_FIRST
-        }
+    companion object {
+        // Newest spaces first
+        private val DEFAULT_SORT_TYPE = SortType.SORT_TYPE_BY_DATE
+        private val DEFAULT_SORT_ORDER = SortOrder.SORT_ORDER_DESCENDING
     }
 }
