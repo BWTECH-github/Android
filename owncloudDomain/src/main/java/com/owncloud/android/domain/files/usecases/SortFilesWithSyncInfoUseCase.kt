@@ -43,17 +43,27 @@ class SortFilesWithSyncInfoUseCase : BaseUseCase<List<OCFileWithSyncInfo>, SortF
             if (ascending) compareBy<OCFileWithSyncInfo, String>(collator) { it.file.fileName }
             else compareByDescending(collator) { it.file.fileName }
 
-        // Show first the folders when sorting by name
-        return listOfFiles.sortedWith(compareByDescending<OCFileWithSyncInfo> { it.file.isFolder }.then(nameComparator))
+        return listOfFiles.sortedWith(foldersFirst.then(nameComparator))
     }
 
     private fun sortBySize(listOfFiles: List<OCFileWithSyncInfo>, ascending: Boolean): List<OCFileWithSyncInfo> =
-        if (ascending) listOfFiles.sortedBy { it.file.length }
-        else listOfFiles.sortedByDescending { it.file.length }
+        listOfFiles.sortedWith(
+            foldersFirst.then(
+                if (ascending) compareBy<OCFileWithSyncInfo> { it.file.length }
+                else compareByDescending<OCFileWithSyncInfo> { it.file.length }
+            )
+        )
 
     private fun sortByDate(listOfFiles: List<OCFileWithSyncInfo>, ascending: Boolean): List<OCFileWithSyncInfo> =
-        if (ascending) listOfFiles.sortedBy { it.file.modificationTimestamp }
-        else listOfFiles.sortedByDescending { it.file.modificationTimestamp }
+        listOfFiles.sortedWith(
+            foldersFirst.then(
+                if (ascending) compareBy<OCFileWithSyncInfo> { it.file.modificationTimestamp }
+                else compareByDescending<OCFileWithSyncInfo> { it.file.modificationTimestamp }
+            )
+        )
+
+    // Folders are always shown above the files, whatever the sort type and order
+    private val foldersFirst = compareByDescending<OCFileWithSyncInfo> { it.file.isFolder }
 
     data class Params(
         val listOfFiles: List<OCFileWithSyncInfo>,
