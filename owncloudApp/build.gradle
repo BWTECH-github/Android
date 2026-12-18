@@ -108,8 +108,8 @@ android {
         // versionCode must increase with every build or Android refuses the
         // install over an existing copy — toInteger() because an environment
         // variable is a String and Gradle wants a number here.
-        versionCode = System.env.OC_VERSION_CODE ? System.env.OC_VERSION_CODE.toInteger() : 50000005
-        versionName = System.env.OC_VERSION_NAME ?: "5.0.0.5-beta"
+        versionCode = System.env.OC_VERSION_CODE ? System.env.OC_VERSION_CODE.toInteger() : 50001000
+        versionName = System.env.OC_VERSION_NAME ?: "5.0.1-beta"
 
         buildConfigField "String", gitRemote, "\"" + getGitOriginRemote() + "\""
         buildConfigField "String", commitSHA1, "\"" + getLatestGitHash() + "\""
