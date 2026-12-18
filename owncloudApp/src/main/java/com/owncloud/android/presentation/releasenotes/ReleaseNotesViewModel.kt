@@ -44,6 +44,11 @@ class ReleaseNotesViewModel(
     companion object {
         val releaseNotesList = listOf(
             ReleaseNote(
+                title = R.string.release_notes_5_0_0_title_spaces,
+                subtitle = R.string.release_notes_5_0_0_subtitle_spaces,
+                type = ReleaseNoteType.ENHANCEMENT
+            ),
+            ReleaseNote(
                 title = R.string.release_notes_5_0_0_title_set_favorites,
                 subtitle = R.string.release_notes_5_0_0_subtitle_set_favorites,
                 type = ReleaseNoteType.ENHANCEMENT
